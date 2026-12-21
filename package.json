@@ -1,6 +1,6 @@
 {
   "name": "ecoride",
-  "version": "2.66.1",
+  "version": "2.67.0",
   "private": true,
   "workspaces": [
     "shared",

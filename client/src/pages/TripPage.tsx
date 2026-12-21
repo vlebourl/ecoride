@@ -15,6 +15,9 @@ import { buildTraceGeoJSON } from "@/lib/speedGeoJSON";
 import { GpsStatusBadge } from "@/components/trip/GpsStatusBadge";
 import { TripRecoveryBanner } from "@/components/trip/TripRecoveryBanner";
 import { TrackingDashboard } from "@/components/trip/TrackingDashboard";
+import { LandscapeCockpit } from "@/components/trip/LandscapeCockpit";
+import { assistLimitKmh } from "@/lib/cockpit-gauge";
+import { useLandscapePhone } from "@/hooks/useLandscapePhone";
 import { StoppedSummary } from "@/components/trip/StoppedSummary";
 import { ManualEntryForm } from "@/components/trip/ManualEntryForm";
 import { InterruptMenu } from "@/components/trip/InterruptMenu";
@@ -122,6 +125,7 @@ export function TripPage() {
   const tripPresets = tripPresetsData ?? [];
   const effectiveSpeedKmh = ble.bikeSpeedKmh ?? gps.state.speedKmh;
   const s73Connected = ble.status === "connected";
+  const landscapePhone = useLandscapePhone();
   const assistLevel = s73Connected ? (ble.bikeState?.assist ?? null) : null;
   const classeLevel = s73Connected && ble.bikeState ? modeIndex(ble.bikeState.mode) + 1 : null;
 
@@ -457,7 +461,13 @@ export function TripPage() {
     setIsTrackingMapFollowing(true);
   }, []);
 
-  const layout = tripLayout(uiState, gps.state.isTracking, profileData?.user?.super73Enabled);
+  const layout = tripLayout(
+    uiState,
+    gps.state.isTracking,
+    profileData?.user?.super73Enabled,
+    s73Connected,
+    landscapePhone,
+  );
 
   return (
     <div
@@ -468,40 +478,43 @@ export function TripPage() {
       className="relative flex h-[calc(100dvh_-_4rem_-_env(safe-area-inset-top,0px)_-_env(safe-area-inset-bottom,0px))] flex-col overflow-hidden land:h-[calc(100dvh_-_env(safe-area-inset-top,0px)_-_env(safe-area-inset-bottom,0px))]"
       data-testid="trip-page-root"
     >
-      <PageHeader
-        title={t("trip.header.title")}
-        titleHidden
-        center={
-          s73Connected && uiState !== "tracking" ? (
-            <div className="flex items-center gap-2">
-              {/* While riding, battery and range live in the dashboard's big tile.
+      {/* Sideways with the cockpit: its clock and GPS figure replace the header. */}
+      <div className={`contents${layout.cockpitHideClass}`}>
+        <PageHeader
+          title={t("trip.header.title")}
+          titleHidden
+          center={
+            s73Connected && uiState !== "tracking" ? (
+              <div className="flex items-center gap-2">
+                {/* While riding, battery and range live in the dashboard's big tile.
                   The lights moved out of the header: before a ride they sit with
                   the actions, labelled (F39); while riding, big buttons by the map. */}
-              <Link
-                to="/vehicle"
-                aria-label={t("bikeCard.openVehicleAria")}
-                data-testid="header-battery-link"
-                className={layout.headerBatteryClass}
-              >
-                <BatteryIndicator
-                  percent={ble.batteryPercent}
-                  rangeKm={learnedRangeKm ?? ble.rangeKm}
-                  learned={learnedRangeKm !== null}
-                />
-              </Link>
-            </div>
-          ) : undefined
-        }
-        right={
-          <GpsStatusBadge
-            uiState={uiState}
-            gpsAccuracy={gps.state.lastAccuracy}
-            idleAccuracy={idleAccuracy}
-            isTracking={gps.state.isTracking}
-            gpsStatus={gpsStatus}
-          />
-        }
-      />
+                <Link
+                  to="/vehicle"
+                  aria-label={t("bikeCard.openVehicleAria")}
+                  data-testid="header-battery-link"
+                  className={layout.headerBatteryClass}
+                >
+                  <BatteryIndicator
+                    percent={ble.batteryPercent}
+                    rangeKm={learnedRangeKm ?? ble.rangeKm}
+                    learned={learnedRangeKm !== null}
+                  />
+                </Link>
+              </div>
+            ) : undefined
+          }
+          right={
+            <GpsStatusBadge
+              uiState={uiState}
+              gpsAccuracy={gps.state.lastAccuracy}
+              idleAccuracy={idleAccuracy}
+              isTracking={gps.state.isTracking}
+              gpsStatus={gpsStatus}
+            />
+          }
+        />
+      </div>
 
       {/* Fix 1.3: Recovery banner for interrupted trip */}
       {recovery.pendingBackup && uiState === "idle" && (
@@ -547,10 +560,7 @@ export function TripPage() {
           and both panels stack in a right column, dashboard on top and actions
           at the bottom, so a handlebar-mounted phone keeps a usable map. */}
       <div className="flex min-h-0 flex-1 flex-col land:grid land:grid-cols-[minmax(0,1fr)_auto_minmax(19rem,46%)] land:grid-rows-[minmax(0,1fr)_auto]">
-        <div
-          className="contents land:col-start-3 land:row-start-1 land:flex land:min-h-0 land:flex-col land:overflow-y-auto"
-          data-testid="trip-panel-top"
-        >
+        <div className={layout.topPanelClass} data-testid="trip-panel-top">
           {/* Sideways phone before a ride: the bike's state fills the empty
               space above the actions (critique F19). */}
           {layout.bikeCardShown && <BikeStatusCard className="mx-6 mt-3 hidden land:block" />}
@@ -605,7 +615,7 @@ export function TripPage() {
             and dashboard. */}
         {uiState === "tracking" && s73Connected && (
           <div
-            className="flex h-24 shrink-0 gap-3 px-6 pb-3 land:col-start-2 land:row-span-2 land:row-start-1 land:h-auto land:w-24 land:flex-col land:px-0 land:pt-3 land:pb-3 land:pl-3"
+            className={`flex h-24 shrink-0 gap-3 px-6 pb-3 land:col-start-2 land:row-span-2 land:row-start-1 land:h-auto land:w-24 land:flex-col land:px-0 land:pt-3 land:pb-3 land:pl-3${layout.cockpitHideClass}`}
             data-testid="ride-light-column"
           >
             <HeadlightIndicator variant="tall" />
@@ -615,7 +625,7 @@ export function TripPage() {
         {uiState === "tracking" && (
           <div
             ref={setTrackingMapBox}
-            className="relative min-h-0 flex-1 overflow-hidden land:col-start-1 land:row-span-2 land:row-start-1"
+            className={`relative min-h-0 flex-1 overflow-hidden land:col-start-1 land:row-span-2 land:row-start-1${layout.cockpitHideClass}`}
             data-testid="tracking-map"
             data-heading={gps.state.heading ?? 0}
             data-map-orientation={orientation}
@@ -668,6 +678,28 @@ export function TripPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {layout.cockpit && (
+          <LandscapeCockpit
+            className="col-span-3 col-start-1 row-span-2 row-start-1 flex"
+            isPaused={gps.state.isPaused}
+            speedKmh={effectiveSpeedKmh}
+            speedSource={speedSource}
+            distance={distance}
+            elapsed={elapsed}
+            co2Saved={co2Saved}
+            formatTime={formatTime}
+            assistLevel={assistLevel}
+            classeLevel={classeLevel}
+            modeLabel={modeLook?.label ?? null}
+            modeFillClass={modeLook?.fill ?? null}
+            limitKmh={assistLimitKmh(ble.bikeState?.region)}
+            bike={rideBike.reading}
+            odometerKm={ble.odometerKm}
+            gpsAccuracy={gps.state.lastAccuracy}
+            onInterrupt={handleInterrupt}
+          />
         )}
 
         {/* === IDLE / STOPPED / MANUAL: full map === */}
@@ -779,11 +811,13 @@ export function TripPage() {
 
           {uiState === "tracking" && (
             <>
-              <TrackingControls
-                isPaused={gps.state.isPaused}
-                onInterrupt={handleInterrupt}
-                super73Enabled={profileData?.user?.super73Enabled}
-              />
+              <div className={`contents${layout.cockpitHideClass}`}>
+                <TrackingControls
+                  isPaused={gps.state.isPaused}
+                  onInterrupt={handleInterrupt}
+                  super73Enabled={profileData?.user?.super73Enabled}
+                />
+              </div>
 
               {interruptMenuOpen && (
                 <InterruptMenu

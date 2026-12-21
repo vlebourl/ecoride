@@ -17,3 +17,10 @@ export const BATTERY_TEXT_CLASS: Record<BatteryTone, string> = {
   low: "text-warning",
   critical: "text-danger",
 };
+
+/** The same colours as SVG fills, for the sideways cockpit's battery dial. */
+export const BATTERY_FILL_CLASS: Record<BatteryTone, string> = {
+  ok: "fill-primary-light",
+  low: "fill-warning",
+  critical: "fill-danger",
+};

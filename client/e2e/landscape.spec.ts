@@ -95,30 +95,38 @@ test.describe("phone held sideways", () => {
 test.describe("phone held sideways, Super73 connected", () => {
   test.use({ viewport: PIXEL_9_LANDSCAPE, hasTouch: true, isMobile: true });
 
-  // Regression: with the bike connected, the assist/class gauges made the
-  // dashboard tall enough to push Interrompre and the mode button 13px below
-  // the screen, inside a column that scrolled with no visible cue.
-  test("tracking keeps Interrompre and the mode button fully on screen", async ({ page }) => {
+  // Vincent's pick: riding sideways with the bike, the map gives way to the
+  // « Compteur moto » cockpit (needle speedometer in the centre).
+  test("tracking replaces the map with the full-screen cockpit", async ({ page }) => {
     await page.unrouteAll();
     await stubConnectedSuper73(page);
     await page.goto("/trip", { waitUntil: "load" });
     await expect(page.getByTestId("headlight-indicator")).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: /démarrer/i }).click();
-    await expect(page.getByTestId("hero-gauge-left").getByRole("img")).toBeVisible({
-      timeout: 5000,
-    });
 
-    for (const control of [
-      page.getByRole("button", { name: /interrompre/i }),
-      page.getByRole("button", { name: /^mode /i }),
-    ]) {
-      const box = (await control.boundingBox())!;
-      expect(box.y + box.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
-      expect(box.x + box.width).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.width);
-    }
+    const cockpit = page.getByTestId("landscape-cockpit");
+    await expect(cockpit).toBeVisible({ timeout: 5000 });
+    await expect(page.getByTestId("tracking-map")).toBeHidden();
+    await expect(page.getByTestId("tracking-hero")).toBeHidden();
+    await expect(page.getByTestId("ride-light-column")).toBeHidden();
+
+    const box = (await cockpit.boundingBox())!;
+    const dial = (await page.getByTestId("cockpit-speedometer").boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
+    expect(box.x + box.width).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.width);
+    // The speedometer takes almost the whole height.
+    expect(dial.height).toBeGreaterThan(PIXEL_9_LANDSCAPE.height * 0.85);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
   });
 
-  test("tracking puts headlight and flash in a tall column between map and dashboard", async ({
+  // Regression kept from the map layout: Interrompre and the mode button were
+  // once pushed 13px below the screen. In the cockpit they must stay on it.
+  // Vincent: the headlight is set once per ride (small button); the flash and
+  // the mode switch are hit with winter gloves (big buttons).
+  test("cockpit controls: small headlight, glove-size flash and mode, all on screen", async ({
     page,
   }) => {
     await page.unrouteAll();
@@ -127,24 +135,24 @@ test.describe("phone held sideways, Super73 connected", () => {
     await expect(page.getByTestId("headlight-indicator")).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: /démarrer/i }).click();
 
-    const light = page.getByTestId("ride-headlight");
-    const flash = page.getByTestId("ride-flash");
-    await expect(light).toBeVisible({ timeout: 5000 });
-    // The header copies give way to the column: one visible control each.
-    await expect(page.getByTestId("headlight-indicator")).toBeHidden();
+    const controls = page.getByTestId("cockpit-controls");
+    await expect(controls).toBeVisible({ timeout: 5000 });
+    const light = controls.getByTestId("ride-headlight");
+    const flash = controls.getByTestId("ride-flash");
+    const mode = controls.getByRole("button", { name: /^mode /i });
+    const interrupt = controls.getByRole("button", { name: /interrompre/i });
 
-    const map = (await page.getByTestId("tracking-map").boundingBox())!;
-    const hero = (await page.getByTestId("tracking-hero").boundingBox())!;
     const lightBox = (await light.boundingBox())!;
     const flashBox = (await flash.boundingBox())!;
-
-    expect(map.width).toBeLessThan(PIXEL_9_LANDSCAPE.width * 0.5);
-    expect(lightBox.x).toBeGreaterThanOrEqual(map.x + map.width);
-    expect(lightBox.x + lightBox.width).toBeLessThanOrEqual(hero.x);
-    expect(flashBox.y).toBeGreaterThan(lightBox.y + lightBox.height - 1);
-    for (const b of [lightBox, flashBox]) {
-      expect(b.height).toBeGreaterThan(120);
-      expect(b.width).toBeGreaterThanOrEqual(64);
+    const modeBox = (await mode.boundingBox())!;
+    for (const b of [lightBox, flashBox, modeBox, (await interrupt.boundingBox())!]) {
+      expect(b.y + b.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
+      expect(b.x + b.width).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.width);
+    }
+    expect(lightBox.height).toBeLessThan(64);
+    for (const b of [flashBox, modeBox]) {
+      expect(b.height).toBeGreaterThan(lightBox.height * 1.6);
+      expect(b.width).toBeGreaterThanOrEqual(120);
     }
 
     await light.click();

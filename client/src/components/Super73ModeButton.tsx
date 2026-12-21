@@ -10,6 +10,11 @@ import type { TranslationKey } from "@/i18n/locales/fr";
 interface Props {
   enabled: boolean;
   compact?: boolean;
+  /**
+   * With `compact`: fill the parent instead of the fixed 4.75rem column. The
+   * sideways cockpit uses it so the mode switch is a glove-size target.
+   */
+  large?: boolean;
 }
 
 const COMPACT_LOOK: Record<
@@ -46,23 +51,35 @@ function StatusDot({ status, size = "md" }: { status: BleStatus; size?: "sm" | "
   return <span className={`inline-block rounded-full ${px} ${color}`} />;
 }
 
-function CompactModeIcon({ selection }: { selection: Super73TripModeSelection }) {
+function CompactModeIcon({
+  selection,
+  size = 18,
+}: {
+  selection: Super73TripModeSelection;
+  size?: number;
+}) {
   if (selection === "auto") {
-    return <Star size={18} className="text-[#60A5FA]" fill="currentColor" aria-hidden="true" />;
+    return <Star size={size} className="text-[#60A5FA]" fill="currentColor" aria-hidden="true" />;
   }
 
   if (selection === "race") {
     return (
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <svg width={size} height={size} viewBox="0 0 18 18" aria-hidden="true">
         <path d="M9 2 L16 15 H2 Z" className="fill-warning" />
       </svg>
     );
   }
 
-  return <span className="h-4 w-4 rounded-full bg-primary" aria-hidden="true" />;
+  return (
+    <span
+      className="rounded-full bg-primary"
+      style={{ width: size - 2, height: size - 2 }}
+      aria-hidden="true"
+    />
+  );
 }
 
-export function Super73ModeButton({ enabled, compact = false }: Props) {
+export function Super73ModeButton({ enabled, compact = false, large = false }: Props) {
   const t = useT();
   const ble = useSuper73();
 
@@ -114,7 +131,7 @@ export function Super73ModeButton({ enabled, compact = false }: Props) {
 
     // Visible text, not just the icon: on the handlebar the rider must read the
     // mode at a glance instead of decoding a shape and colour.
-    return <ConnectedCompactButton />;
+    return <ConnectedCompactButton large={large} />;
   }
 
   // ---- Full mode: large controls for VehiclePage (glove-friendly) ----
@@ -224,7 +241,7 @@ function FullModeGrid() {
  * haptic pulse confirms the change without looking (a double pulse for
  * Off-Road, which is not road-legal).
  */
-function ConnectedCompactButton() {
+function ConnectedCompactButton({ large }: { large: boolean }) {
   const t = useT();
   const ble = useSuper73();
   const selection = ble.tripModeSelection;
@@ -243,13 +260,13 @@ function ConnectedCompactButton() {
     <button
       onClick={cycle}
       data-mode={selection}
-      className={`flex w-[4.75rem] shrink-0 self-stretch items-center justify-center rounded-2xl border active:scale-95 ${look.className} flex-col gap-1`}
+      className={`flex ${large ? "w-full flex-1 gap-2" : "w-[4.75rem] shrink-0 gap-1"} self-stretch items-center justify-center rounded-2xl border active:scale-95 ${look.className} flex-col`}
       aria-label={t(look.ariaKey)}
     >
-      <CompactModeIcon selection={selection} />
+      <CompactModeIcon selection={selection} size={large ? 28 : 18} />
       <span
         aria-hidden="true"
-        className="text-[11px] font-black uppercase leading-none tracking-wide text-text"
+        className={`${large ? "text-[15px]" : "text-[11px]"} font-black uppercase leading-none tracking-wide text-text`}
       >
         {look.shortLabel}
       </span>

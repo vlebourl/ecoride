@@ -27,4 +27,16 @@ describe("tripLayout", () => {
     expect(idle.idleMapClass).not.toContain("land:hidden");
     expect(idle.bottomPanelClass).toContain("land:col-start-3");
   });
+
+  // Riding sideways with the bike connected: the cockpit replaces the map.
+  it("shows the cockpit only sideways, riding, with the bike connected", () => {
+    const cockpit = tripLayout("tracking", true, true, true, true);
+    expect(cockpit.cockpit).toBe(true);
+    expect(cockpit.cockpitHideClass).toBe(" land:hidden");
+    expect(cockpit.topPanelClass).toContain("land:hidden");
+    expect(tripLayout("tracking", true, true, true, false).cockpit).toBe(false);
+    expect(tripLayout("tracking", true, true, false, true).cockpit).toBe(false);
+    expect(tripLayout("idle", false, true, true, true).cockpit).toBe(false);
+    expect(tripLayout("tracking", true, true, false, true).topPanelClass).toContain("land:flex");
+  });
 });

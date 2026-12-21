@@ -19,8 +19,12 @@ interface HeadlightIndicatorProps {
    * "tall": the ride controls. Portrait: two big buttons side by side in a row
    * above the map. Sideways phone: a vertical strip beside the map. Both carry a
    * text label and are sized for winter gloves, to be hit blind on the handlebar.
+   *
+   * "cockpit": the sideways Super73 cockpit's control column. The headlight is
+   * set once per ride, so its button is small; the flash is hit blind with
+   * winter gloves on, so it takes the room.
    */
-  variant?: "compact" | "tall";
+  variant?: "compact" | "tall" | "cockpit";
 }
 
 export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorProps = {}) {
@@ -39,9 +43,17 @@ export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorPr
     void flashLight().finally(() => setFlashing(false));
   };
 
-  if (variant === "tall") {
-    const tall =
-      "flex min-h-0 w-full flex-1 flex-row items-center justify-center gap-3 rounded-2xl text-lg font-black uppercase tracking-wider active:scale-95 disabled:opacity-50 land:flex-col land:gap-2 land:text-xs";
+  if (variant === "tall" || variant === "cockpit") {
+    const cockpit = variant === "cockpit";
+    const base =
+      "flex min-h-0 w-full flex-row items-center justify-center gap-3 rounded-2xl text-lg font-black uppercase tracking-wider active:scale-95 disabled:opacity-50 land:flex-col land:gap-2 land:text-xs";
+    const tall = `${base} flex-1`;
+    const lightClass = cockpit
+      ? "flex h-14 w-full shrink-0 flex-row items-center justify-center gap-2 rounded-2xl text-xs font-black uppercase tracking-wider active:scale-95 disabled:opacity-50"
+      : tall;
+    const flashClass = cockpit ? `${base} flex-[1.4]` : tall;
+    const lightIcon = cockpit ? 22 : 36;
+    const flashIcon = cockpit ? 42 : 36;
     return (
       <>
         <button
@@ -52,13 +64,17 @@ export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorPr
           aria-label={on ? t("super73.headlight.turnOff") : t("super73.headlight.turnOn")}
           disabled={!connected}
           onClick={() => void setLight(!on)}
-          className={`${tall} ${
+          className={`${lightClass} ${
             on
               ? "bg-warning/20 text-warning ring-2 ring-warning/40"
               : "bg-surface-low/80 text-text-muted"
           }`}
         >
-          {on ? <Lightbulb size={36} aria-hidden /> : <LightbulbOff size={36} aria-hidden />}
+          {on ? (
+            <Lightbulb size={lightIcon} aria-hidden />
+          ) : (
+            <LightbulbOff size={lightIcon} aria-hidden />
+          )}
           <span aria-hidden="true">{t("super73.headlight.lightShort")}</span>
         </button>
         <button
@@ -67,9 +83,9 @@ export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorPr
           aria-label={t("super73.headlight.flash")}
           disabled={!connected || flashing}
           onClick={flash}
-          className={`${tall} bg-surface-low/80 text-text-muted`}
+          className={`${flashClass} bg-surface-low/80 text-text-muted`}
         >
-          <Flashlight size={36} aria-hidden />
+          <Flashlight size={flashIcon} aria-hidden />
           <span aria-hidden="true">{t("super73.headlight.flashShort")}</span>
         </button>
       </>

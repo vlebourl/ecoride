@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useDashboardSummary, useProfile, useActiveAnnouncement } from "@/hooks/queries";
 import { ChallengeCard } from "@/components/badges/ChallengeCard";
+import { BikeStatusCard } from "@/components/BikeStatusCard";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { getPendingTrips, getRejectedTrips } from "@/lib/offline-queue";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -306,6 +307,9 @@ export function DashboardPage() {
               className="text-bg/60 transition-transform group-hover:translate-x-1"
             />
           </Link>
+
+          {/* The bike at a glance, for riders who use a Super73 (critique F24). */}
+          {profileData?.user.super73Enabled && <BikeStatusCard />}
 
           {/* Weekly challenge progress */}
           {today.challenges && (

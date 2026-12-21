@@ -11,7 +11,7 @@ import { OdometerDistanceSetting } from "@/components/OdometerDistanceSetting";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useT } from "@/i18n/provider";
 import type { Super73Mode } from "@ecoride/shared/types";
-import { MODE_LABELS } from "@/lib/super73-labels";
+import { MODE_FILL_CLASS, MODE_LABELS } from "@/lib/super73-labels";
 
 const ASSIST_LEVELS = [0, 1, 2, 3, 4] as const;
 const SUPER73_DEFAULT_MODES: Super73Mode[] = ["eco", "tour", "sport", "race"];
@@ -26,59 +26,185 @@ interface VehicleSettingsContentProps {
   ble: VehicleBleController;
 }
 
+/** Saves one change straight away and flashes "Saved" on the card (critique F22). */
+function useLiveSave(updateProfile: VehicleUpdateProfile) {
+  const [saved, setSaved] = useState(false);
+  const save = (patch: Parameters<VehicleUpdateProfile["mutate"]>[0]) => {
+    updateProfile.mutate(patch, {
+      onSuccess: () => {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 1500);
+      },
+    });
+  };
+  return { saved, save };
+}
+
+function SavedBadge() {
+  const t = useT();
+  return (
+    <span
+      role="status"
+      className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-1 text-xs font-bold text-primary-light"
+    >
+      <Check size={12} aria-hidden />
+      {t("vehicle.autoMode.savedBadge")}
+    </span>
+  );
+}
+
+/**
+ * One card for everything that picks the bike's mode on its own: the mode set
+ * when the bike connects, and the speed-based switch during a trip. They used
+ * to be two cards with two save buttons and a hint that quoted fixed speeds
+ * whatever the rider had set.
+ */
+function AutoModeCard({
+  user,
+  updateProfile,
+}: {
+  user: VehiclePageUser;
+  updateProfile: VehicleUpdateProfile;
+}) {
+  const t = useT();
+  const { saved, save } = useLiveSave(updateProfile);
+  const [autoModeEnabled, setAutoModeEnabled] = useState(user.super73AutoModeEnabled ?? false);
+  const [defaultMode, setDefaultMode] = useState<Super73Mode>(user.super73DefaultMode ?? "eco");
+  const [lowSpeed, setLowSpeed] = useState(String(user.super73AutoModeLowSpeedKmh ?? 10));
+  const [highSpeed, setHighSpeed] = useState(String(user.super73AutoModeHighSpeedKmh ?? 17));
+
+  const low = Number(lowSpeed);
+  const high = Number(highSpeed);
+  const invalidThresholds =
+    !Number.isFinite(low) || !Number.isFinite(high) || low <= 0 || high <= 0 || low >= high;
+
+  const saveThresholds = () => {
+    if (invalidThresholds) return;
+    if (low === user.super73AutoModeLowSpeedKmh && high === user.super73AutoModeHighSpeedKmh)
+      return;
+    save({ super73AutoModeLowSpeedKmh: low, super73AutoModeHighSpeedKmh: high });
+  };
+
+  const speedInput =
+    "w-20 rounded-lg bg-surface px-3 py-2.5 text-right text-base font-bold text-text tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/30";
+
+  return (
+    <section className="rounded-2xl bg-surface-container p-4" aria-labelledby="auto-mode-title">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2
+          id="auto-mode-title"
+          className="text-sm font-bold uppercase tracking-wider text-text-muted"
+        >
+          {t("vehicle.autoMode.title")}
+        </h2>
+        {saved && <SavedBadge />}
+      </div>
+
+      <fieldset>
+        <legend className="mb-1 text-sm font-semibold text-text">
+          {t("vehicle.defaults.mode")}
+        </legend>
+        <p className="mb-2 text-xs text-text-dim">{t("vehicle.defaults.subtitle")}</p>
+        <div className="grid grid-cols-4 gap-2">
+          {SUPER73_DEFAULT_MODES.map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={defaultMode === mode}
+              onClick={() => {
+                setDefaultMode(mode);
+                save({ super73DefaultMode: mode });
+              }}
+              className={`min-h-12 rounded-xl px-1 text-xs font-bold uppercase tracking-wide active:scale-95 ${
+                defaultMode === mode
+                  ? `${MODE_FILL_CLASS[mode]} text-bg`
+                  : "bg-surface-high text-text-muted"
+              }`}
+            >
+              {MODE_LABELS[mode]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-surface-high px-4 py-3">
+        <div>
+          <span className="block text-sm font-semibold text-text">
+            {t("vehicle.autoMode.toggleLabel")}
+          </span>
+          <span className="block text-xs text-text-dim">{t("vehicle.autoMode.subtitle")}</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={autoModeEnabled}
+          onClick={() => {
+            const next = !autoModeEnabled;
+            setAutoModeEnabled(next);
+            save({ super73AutoModeEnabled: next });
+          }}
+          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+            autoModeEnabled ? "bg-primary" : "bg-surface"
+          }`}
+          aria-label={
+            autoModeEnabled ? t("vehicle.autoMode.disableAria") : t("vehicle.autoMode.enableAria")
+          }
+        >
+          <span
+            className={`inline-block h-5 w-5 rounded-full bg-white shadow-md transition-transform ${
+              autoModeEnabled ? "translate-x-6" : "translate-x-1"
+            }`}
+          />
+        </button>
+      </div>
+
+      {autoModeEnabled && (
+        <div className="mt-3 space-y-2 rounded-2xl bg-surface-high p-3">
+          <label className="flex items-center justify-between gap-3">
+            <span className="text-sm text-text">{t("vehicle.autoMode.lowLabel")}</span>
+            <span className="flex items-center gap-2 text-sm text-text-muted">
+              <input
+                type="number"
+                inputMode="decimal"
+                min="1"
+                max="80"
+                step="0.5"
+                value={lowSpeed}
+                onChange={(e) => setLowSpeed(e.target.value)}
+                onBlur={saveThresholds}
+                className={speedInput}
+              />
+              km/h
+            </span>
+          </label>
+          <label className="flex items-center justify-between gap-3">
+            <span className="text-sm text-text">{t("vehicle.autoMode.highLabel")}</span>
+            <span className="flex items-center gap-2 text-sm text-text-muted">
+              <input
+                type="number"
+                inputMode="decimal"
+                min="1"
+                max="80"
+                step="0.5"
+                value={highSpeed}
+                onChange={(e) => setHighSpeed(e.target.value)}
+                onBlur={saveThresholds}
+                className={speedInput}
+              />
+              km/h
+            </span>
+          </label>
+          {invalidThresholds && (
+            <p className="text-xs text-danger">{t("vehicle.defaults.invalidThresholds")}</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function VehicleSettingsContent({ user, updateProfile, ble }: VehicleSettingsContentProps) {
   const t = useT();
-  const [autoModeEnabled, setAutoModeEnabled] = useState(user.super73AutoModeEnabled ?? false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [defaultsSaved, setDefaultsSaved] = useState(false);
-  const [defaultMode, setDefaultMode] = useState<Super73Mode>(user.super73DefaultMode ?? "eco");
-  const [autoModeLowSpeed, setAutoModeLowSpeed] = useState(
-    String(user.super73AutoModeLowSpeedKmh ?? 10),
-  );
-  const [autoModeHighSpeed, setAutoModeHighSpeed] = useState(
-    String(user.super73AutoModeHighSpeedKmh ?? 17),
-  );
-
-  const parsedLowSpeed = Number(autoModeLowSpeed);
-  const parsedHighSpeed = Number(autoModeHighSpeed);
-  const invalidThresholds =
-    !Number.isFinite(parsedLowSpeed) ||
-    !Number.isFinite(parsedHighSpeed) ||
-    parsedLowSpeed <= 0 ||
-    parsedHighSpeed <= 0 ||
-    parsedLowSpeed >= parsedHighSpeed;
-
-  const handleSaveAutoMode = () => {
-    updateProfile.mutate(
-      {
-        super73AutoModeEnabled: autoModeEnabled,
-      },
-      {
-        onSuccess: () => {
-          setSaveSuccess(true);
-          setTimeout(() => setSaveSuccess(false), 1500);
-        },
-      },
-    );
-  };
-
-  const handleSaveDefaults = () => {
-    if (invalidThresholds) return;
-    updateProfile.mutate(
-      {
-        super73DefaultMode: defaultMode,
-        super73AutoModeLowSpeedKmh: parsedLowSpeed,
-        super73AutoModeHighSpeedKmh: parsedHighSpeed,
-      },
-      {
-        onSuccess: () => {
-          setDefaultsSaved(true);
-          setTimeout(() => setDefaultsSaved(false), 1500);
-        },
-      },
-    );
-  };
-
   const bleSupported = isBleSupported();
 
   return (
@@ -100,158 +226,11 @@ function VehicleSettingsContent({ user, updateProfile, ble }: VehicleSettingsCon
 
       <BatteryRangeCard />
 
-      <section className="rounded-2xl bg-surface-container p-4">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-text-muted">
-              {t("vehicle.autoMode.title")}
-            </h2>
-            <p className="mt-1 text-xs text-text-dim">{t("vehicle.autoMode.subtitle")}</p>
-          </div>
-          {saveSuccess && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-1 text-xs font-bold text-primary-light">
-              <Check size={12} />
-              {t("vehicle.autoMode.savedBadge")}
-            </span>
-          )}
-        </div>
-
-        <div className="space-y-4">
-          <label className="flex items-center justify-between gap-4 rounded-2xl bg-surface-high px-4 py-3">
-            <div>
-              <span className="block text-sm font-semibold text-text">
-                {t("vehicle.autoMode.toggleLabel")}
-              </span>
-              <span className="block text-xs text-text-dim">
-                {t("vehicle.autoMode.toggleHint")}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setAutoModeEnabled((current) => !current)}
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-                autoModeEnabled ? "bg-primary" : "bg-surface"
-              }`}
-              aria-label={
-                autoModeEnabled
-                  ? t("vehicle.autoMode.disableAria")
-                  : t("vehicle.autoMode.enableAria")
-              }
-            >
-              <span
-                className={`inline-block h-5 w-5 rounded-full bg-white shadow-md transition-transform ${
-                  autoModeEnabled ? "translate-x-6" : "translate-x-1"
-                }`}
-              />
-            </button>
-          </label>
-
-          <button
-            type="button"
-            onClick={handleSaveAutoMode}
-            disabled={updateProfile.isPending}
-            className="w-full rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-bg active:scale-95 disabled:opacity-50"
-          >
-            {updateProfile.isPending ? t("vehicle.autoMode.saving") : t("vehicle.autoMode.save")}
-          </button>
-        </div>
-      </section>
+      <AutoModeCard user={user} updateProfile={updateProfile} />
 
       <AutoTripSetting />
 
       <OdometerDistanceSetting />
-
-      {/* Default settings */}
-      <section className="rounded-2xl bg-surface-container p-4">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-text-muted">
-              {t("vehicle.defaults.title")}
-            </h2>
-            <p className="mt-1 text-xs text-text-dim">{t("vehicle.defaults.subtitle")}</p>
-          </div>
-          {defaultsSaved && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-1 text-xs font-bold text-primary-light">
-              <Check size={12} />
-              {t("vehicle.autoMode.savedBadge")}
-            </span>
-          )}
-        </div>
-
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-text-dim">
-                {t("vehicle.defaults.mode")}
-              </span>
-              <select
-                value={defaultMode}
-                onChange={(e) => setDefaultMode(e.target.value as Super73Mode)}
-                className="w-full rounded-lg bg-surface-high px-3 py-2.5 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/30"
-              >
-                {SUPER73_DEFAULT_MODES.map((mode) => (
-                  <option key={mode} value={mode}>
-                    {MODE_LABELS[mode]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="rounded-lg bg-surface-high p-3">
-            <div>
-              <p className="text-sm font-medium text-text">
-                {t("vehicle.defaults.thresholdsTitle")}
-              </p>
-              <p className="text-xs text-text-dim">{t("vehicle.defaults.thresholdsHint")}</p>
-            </div>
-            <div className="mt-2 grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-text-dim">
-                  Off-Road
-                </span>
-                <input
-                  type="number"
-                  min="1"
-                  max="80"
-                  step="0.5"
-                  value={autoModeLowSpeed}
-                  onChange={(e) => setAutoModeLowSpeed(e.target.value)}
-                  className="w-full rounded-lg bg-surface px-3 py-2.5 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/30"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-text-dim">
-                  EPAC
-                </span>
-                <input
-                  type="number"
-                  min="1"
-                  max="80"
-                  step="0.5"
-                  value={autoModeHighSpeed}
-                  onChange={(e) => setAutoModeHighSpeed(e.target.value)}
-                  className="w-full rounded-lg bg-surface px-3 py-2.5 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/30"
-                />
-              </label>
-            </div>
-            <p className="mt-2 text-xs text-text-dim">{t("vehicle.defaults.thresholdsExplain")}</p>
-          </div>
-
-          {invalidThresholds && (
-            <p className="text-xs text-danger">{t("vehicle.defaults.invalidThresholds")}</p>
-          )}
-
-          <button
-            type="button"
-            onClick={handleSaveDefaults}
-            disabled={updateProfile.isPending || invalidThresholds}
-            className="w-full rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-bg active:scale-95 disabled:opacity-50"
-          >
-            {updateProfile.isPending ? t("vehicle.autoMode.saving") : t("vehicle.defaults.save")}
-          </button>
-        </div>
-      </section>
 
       {/* Assist level */}
       {ble.status === "connected" && ble.bikeState && (

@@ -53,7 +53,13 @@ describe("TripIdleActions", () => {
     expect(screen.getByText("Maison")).toBeTruthy();
     expect(screen.getByText("Recherche…")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    // Its own label and a 44 px target, on the app's tokens rather than a light
+    // blue chip from another palette (critique F18).
+    const clear = screen.getByRole("button", { name: "Retirer la destination" });
+    expect(clear.className).toContain("h-11");
+    expect(clear.className).toContain("w-11");
+    expect(screen.getByTestId("destination-chip").className).not.toMatch(/blue-/);
+    fireEvent.click(clear);
 
     expect(props.onClearDestination).toHaveBeenCalledOnce();
   });

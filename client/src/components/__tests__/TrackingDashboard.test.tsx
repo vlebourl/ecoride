@@ -63,4 +63,13 @@ describe("TrackingDashboard", () => {
     ).toBeTruthy();
     expect(screen.getByText("24")).toBeTruthy();
   });
+
+  // "PAUSÉ" over "EN PAUSE" said it twice (critique F15).
+  it("keeps the last speed, dimmed, with a single pause pill", () => {
+    wrap(<TrackingDashboard {...base} isPaused />);
+    expect(screen.getByText("24").className).toContain("text-text-dim");
+    expect(screen.getByTestId("paused-pill")).toBeTruthy();
+    expect(screen.queryByText("PAUSÉ")).toBeNull();
+    expect(screen.getAllByText(/pause/i)).toHaveLength(1);
+  });
 });

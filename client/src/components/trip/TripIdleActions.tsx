@@ -42,21 +42,24 @@ export function TripIdleActions({
         </button>
       </div>
       {destination ? (
-        <div className="flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-3">
-          <MapPin size={16} className="shrink-0 text-blue-500" />
-          <span className="flex-1 truncate text-sm font-medium text-blue-700">
+        <div
+          className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 py-1 pr-1 pl-4"
+          data-testid="destination-chip"
+        >
+          <MapPin size={16} className="shrink-0 text-primary-light" aria-hidden />
+          <span className="flex-1 truncate text-sm font-semibold text-text">
             {destination.label}
           </span>
           {destinationLoading && (
-            <span className="text-xs text-blue-500">{t("trip.navigation.search.loading")}</span>
+            <span className="text-xs text-text-muted">{t("trip.navigation.search.loading")}</span>
           )}
           <button
             type="button"
             onClick={onClearDestination}
-            aria-label={t("stats.detail.closeAria")}
-            className="shrink-0 text-blue-400 active:text-blue-600"
+            aria-label={t("trip.navigation.clearAria")}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted active:scale-95 active:bg-surface-high"
           >
-            <X size={16} />
+            <X size={18} aria-hidden />
           </button>
         </div>
       ) : (

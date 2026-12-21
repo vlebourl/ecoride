@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { InterruptMenu } from "../InterruptMenu";
 import { I18nProvider } from "@/i18n/provider";
 
@@ -17,10 +17,13 @@ describe("InterruptMenu", () => {
     onClose: vi.fn(),
   };
 
-  it("disables Enregistrer when canStop is false", () => {
+  it("disables Enregistrer when canStop is false and says why, in the sheet", () => {
     renderWithI18n(<InterruptMenu {...baseProps} canStop={false} />);
     const btn = screen.getByRole("button", { name: "Enregistrer" }) as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
+    // A title tooltip never shows on a phone (critique F16).
+    const reason = screen.getByText("Distance trop courte pour enregistrer");
+    expect(btn.getAttribute("aria-describedby")).toBe(reason.id);
   });
 
   it("enables Enregistrer when canStop is true", () => {
@@ -64,5 +67,56 @@ describe("InterruptMenu", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("asks twice before abandoning, inside the sheet, without a browser confirm", () => {
+    const confirmSpy = vi.spyOn(window, "confirm");
+    const onAbandon = vi.fn();
+    renderWithI18n(<InterruptMenu {...baseProps} onAbandon={onAbandon} canStop={true} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Abandonner" }));
+    expect(onAbandon).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /Oui, abandonner/ }));
+    expect(onAbandon).toHaveBeenCalledOnce();
+    expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it("re-arms after the abandon button turns into its confirm, so one bounce cannot do both", () => {
+    vi.useFakeTimers();
+    try {
+      renderWithI18n(<InterruptMenu {...baseProps} canStop={true} />);
+      act(() => vi.advanceTimersByTime(400));
+      fireEvent.click(screen.getByRole("button", { name: "Abandonner" }));
+      const actions = screen.getByRole("button", { name: "Reprendre" }).parentElement!;
+      expect(actions.dataset.armed).toBe("false");
+      act(() => vi.advanceTimersByTime(400));
+      expect(actions.dataset.armed).toBe("true");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("is a modal dialog that focuses Reprendre and closes on Escape (critique F26)", () => {
+    const onClose = vi.fn();
+    renderWithI18n(<InterruptMenu {...baseProps} onClose={onClose} canStop={true} />);
+
+    expect(screen.getByRole("dialog").getAttribute("aria-modal")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Reprendre" }));
+    const close = screen.getByRole("button", { name: "Fermer le menu d'interruption" });
+    expect(close.className).toContain("h-11");
+    expect(close.className).toContain("w-11");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("closes when the rider taps outside the sheet", () => {
+    const onClose = vi.fn();
+    renderWithI18n(<InterruptMenu {...baseProps} onClose={onClose} canStop={true} />);
+    fireEvent.click(screen.getByRole("dialog"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("interrupt-backdrop"));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { TripPage } from "../TripPage";
 import { I18nProvider } from "@/i18n/provider";
 import type { AutoTripEnd } from "@/lib/auto-trip";
@@ -141,6 +141,29 @@ describe("TripPage auto start/stop", () => {
 
     expect(mutateMock).not.toHaveBeenCalled();
     expect(resetMock).toHaveBeenCalledTimes(1);
+  });
+
+  // It used to vanish without a word (critique F12).
+  it("says the short trip was not saved, and can save it anyway", () => {
+    renderTripPage();
+
+    act(() =>
+      autoStop({
+        at: STARTED_AT + 10 * MIN,
+        distanceKm: 0.05,
+        durationSec: 600,
+        autoStarted: true,
+      }),
+    );
+
+    const card = screen.getByTestId("trip-outcome");
+    expect(card.dataset.kind).toBe("tooShort");
+    expect(card.textContent).toContain("Trajet trop court, non enregistré");
+    expect(mutateMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer quand même" }));
+    expect(mutateMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("trip-outcome")).toBeNull();
   });
 
   it("starts tracking on request when idle, and ignores the request mid-trip", () => {

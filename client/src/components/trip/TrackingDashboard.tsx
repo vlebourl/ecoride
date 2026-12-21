@@ -74,25 +74,28 @@ export function TrackingDashboard({
         </div>
 
         <div className="flex flex-col items-center justify-self-center">
-          {isPaused ? (
+          {/* Paused: the last speed stays, dimmed, with one pill. The old
+              "PAUSÉ" headline over an "EN PAUSE" unit said it twice (F15). */}
+          <span
+            className={`font-black leading-none tracking-tighter tabular-nums ${
+              bike ? "text-8xl" : "text-7xl land:text-6xl"
+            } ${isPaused ? "text-text-dim" : "text-text"}`}
+          >
+            {speedKmh != null ? speedKmh.toFixed(0) : "—"}
+          </span>
+          <span className="text-sm font-bold uppercase tracking-widest text-text-muted">
+            {t("trip.dashboard.speedUnit")}
+          </span>
+          {isPaused && (
             <span
-              className="text-5xl font-black tracking-tighter text-warning"
+              role="status"
               aria-label={t("trip.dashboard.pausedAria")}
+              data-testid="paused-pill"
+              className="mt-1 rounded-full bg-warning/20 px-3 py-1 text-xs font-black uppercase tracking-widest text-warning"
             >
-              {t("trip.dashboard.pausedLabel")}
-            </span>
-          ) : (
-            <span
-              className={`font-black leading-none tracking-tighter text-text tabular-nums ${
-                bike ? "text-8xl" : "text-7xl land:text-6xl"
-              }`}
-            >
-              {speedKmh != null ? speedKmh.toFixed(0) : "—"}
+              {t("trip.dashboard.pausedUnit")}
             </span>
           )}
-          <span className="text-sm font-bold uppercase tracking-widest text-text-muted">
-            {isPaused ? t("trip.dashboard.pausedUnit") : t("trip.dashboard.speedUnit")}
-          </span>
           {speedSource && !isPaused && (
             <span
               data-testid="speed-source"

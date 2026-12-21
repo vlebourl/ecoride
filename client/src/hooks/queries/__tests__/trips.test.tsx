@@ -130,13 +130,14 @@ describe("trips queries", () => {
   describe("useCreateTrip", () => {
     it("POSTs and invalidates trips/stats/achievements/profile", async () => {
       const trip = { id: "t1" };
-      mockApiFetch.mockResolvedValue({ ok: true, data: { trip } });
+      mockApiFetch.mockResolvedValue({ ok: true, data: { trip, newBadges: ["first_trip"] } });
       const { wrapper, invalidateQueriesSpy } = setup();
 
       const { result } = renderHook(() => useCreateTrip(), { wrapper });
       const created = await result.current.mutateAsync({ distanceKm: 5 } as never);
 
-      expect(created).toEqual(trip);
+      // The badges unlocked by this trip come back with it, for the success card.
+      expect(created).toEqual({ trip, newBadges: ["first_trip"] });
       expect(mockApiFetch).toHaveBeenCalledWith("/trips", {
         method: "POST",
         body: JSON.stringify({ distanceKm: 5 }),

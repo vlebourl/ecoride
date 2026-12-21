@@ -117,6 +117,39 @@ test.describe("phone held sideways, Super73 connected", () => {
       expect(box.x + box.width).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.width);
     }
   });
+
+  test("tracking puts headlight and flash in a tall column between map and dashboard", async ({
+    page,
+  }) => {
+    await page.unrouteAll();
+    await stubConnectedSuper73(page);
+    await page.goto("/trip", { waitUntil: "load" });
+    await expect(page.getByTestId("headlight-indicator")).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: /démarrer/i }).click();
+
+    const light = page.getByTestId("ride-headlight");
+    const flash = page.getByTestId("ride-flash");
+    await expect(light).toBeVisible({ timeout: 5000 });
+    // The header copies give way to the column: one visible control each.
+    await expect(page.getByTestId("headlight-indicator")).toBeHidden();
+
+    const map = (await page.getByTestId("tracking-map").boundingBox())!;
+    const hero = (await page.getByTestId("tracking-hero").boundingBox())!;
+    const lightBox = (await light.boundingBox())!;
+    const flashBox = (await flash.boundingBox())!;
+
+    expect(map.width).toBeLessThan(PIXEL_9_LANDSCAPE.width * 0.5);
+    expect(lightBox.x).toBeGreaterThanOrEqual(map.x + map.width);
+    expect(lightBox.x + lightBox.width).toBeLessThanOrEqual(hero.x);
+    expect(flashBox.y).toBeGreaterThan(lightBox.y + lightBox.height - 1);
+    for (const b of [lightBox, flashBox]) {
+      expect(b.height).toBeGreaterThan(120);
+      expect(b.width).toBeGreaterThanOrEqual(64);
+    }
+
+    await light.click();
+    await expect(light).toHaveAttribute("aria-pressed", /true|false/);
+  });
 });
 
 test.describe("same phone upright", () => {

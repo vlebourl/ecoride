@@ -50,7 +50,7 @@ export function GpsStatusBadge({
               : t("trip.gps.low");
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
       <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
       <span className="text-xs font-bold text-text-muted">
         {label}

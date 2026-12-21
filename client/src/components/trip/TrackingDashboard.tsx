@@ -1,5 +1,10 @@
+import { Triangle } from "lucide-react";
 import { useT } from "@/i18n/provider";
 import { LevelStack } from "./LevelStack";
+import { BatteryIcon } from "./BatteryIndicator";
+import { BATTERY_TEXT_CLASS, batteryTone } from "@/lib/battery-tone";
+
+import type { TrackingBikeReading } from "@/hooks/useRideBikeReading";
 
 export interface TrackingDashboardProps {
   isPaused: boolean;
@@ -12,7 +17,21 @@ export interface TrackingDashboardProps {
   assistLevel?: number | null;
   /** Drive-class level 1–4 (blue gauge). Null/undefined hides the right gauge. */
   classeLevel?: number | null;
+  /** Current bike mode name (EPAC, Off-Road…) shown as the right gauge's label. */
+  modeLabel?: string | null;
+  /**
+   * Battery reading of a Super73 used on this trip. When set, the battery tile
+   * replaces the live CO₂ tile: range is what a rider checks mid-ride, CO₂ is a
+   * figure for the end of the trip.
+   */
+  bike?: TrackingBikeReading | null;
+  /** Where the speed comes from, shown only when a bike is in play. */
+  speedSource?: "bike" | "gps" | null;
 }
+
+const TILE = "rounded-xl bg-surface-low/80 p-3 text-center backdrop-blur-2xl land:p-2";
+const TILE_VALUE = "block text-2xl font-extrabold tracking-tighter";
+const TILE_LABEL = "text-xs font-bold uppercase text-text-muted";
 
 export function TrackingDashboard({
   isPaused,
@@ -23,8 +42,12 @@ export function TrackingDashboard({
   formatTime,
   assistLevel,
   classeLevel,
+  modeLabel,
+  bike,
+  speedSource,
 }: TrackingDashboardProps) {
   const t = useT();
+  const classeTitle = modeLabel ?? t("trip.dashboard.classeLabel");
 
   return (
     <>
@@ -42,6 +65,7 @@ export function TrackingDashboard({
               activeColor="bg-primary"
               label={t("trip.dashboard.assistLabel")}
               ariaLabel={`${t("trip.dashboard.assistLabel")} ${assistLevel}/4`}
+              size={bike ? "lg" : "md"}
             />
           )}
         </div>
@@ -55,13 +79,32 @@ export function TrackingDashboard({
               {t("trip.dashboard.pausedLabel")}
             </span>
           ) : (
-            <span className="text-7xl font-black tracking-tighter text-text land:text-6xl">
+            <span
+              className={`font-black tracking-tighter text-text tabular-nums land:text-6xl ${
+                bike ? "text-8xl" : "text-7xl"
+              }`}
+            >
               {speedKmh != null ? speedKmh.toFixed(0) : "—"}
             </span>
           )}
-          <span className="text-sm font-bold uppercase tracking-widest text-text-dim">
+          <span className="text-sm font-bold uppercase tracking-widest text-text-muted">
             {isPaused ? t("trip.dashboard.pausedUnit") : t("trip.dashboard.speedUnit")}
           </span>
+          {speedSource && !isPaused && (
+            <span
+              data-testid="speed-source"
+              data-source={speedSource}
+              className={`mt-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                speedSource === "bike"
+                  ? "bg-primary/15 text-primary-light"
+                  : "bg-warning/15 text-warning"
+              }`}
+            >
+              {speedSource === "bike"
+                ? t("trip.dashboard.speedSourceBike")
+                : t("trip.dashboard.speedSourceGps")}
+            </span>
+          )}
         </div>
 
         <div className="justify-self-end" data-testid="hero-gauge-right">
@@ -69,40 +112,76 @@ export function TrackingDashboard({
             <LevelStack
               level={classeLevel}
               activeColor="bg-[#60A5FA]"
-              label={t("trip.dashboard.classeLabel")}
+              label={classeTitle}
               ariaLabel={`${t("trip.dashboard.classeLabel")} ${classeLevel}/4`}
+              size={bike ? "lg" : "md"}
             />
           )}
         </div>
       </div>
 
-      {/* Distance / CO₂ / Temps — row */}
-      <div className="grid grid-cols-3 gap-3 px-6 pb-4 land:pb-2">
-        <div className="rounded-xl bg-surface-low/80 p-3 text-center backdrop-blur-2xl">
-          <span className="block text-2xl font-extrabold tracking-tighter text-text">
-            {distance.toFixed(1)}
-          </span>
-          <span className="text-xs font-bold uppercase text-text-dim">
-            {t("trip.dashboard.km")}
-          </span>
-        </div>
-        <div className="rounded-xl bg-surface-low/80 p-3 text-center backdrop-blur-2xl">
-          <span className="block text-2xl font-extrabold tracking-tighter text-primary-light">
-            {co2Saved.toFixed(1)}
-          </span>
-          <span className="text-xs font-bold uppercase text-text-dim">
-            {t("trip.dashboard.co2Unit")}
-          </span>
-        </div>
-        <div className="rounded-xl bg-surface-low/80 p-3 text-center backdrop-blur-2xl">
-          <span className="block text-2xl font-extrabold tracking-tighter text-text">
-            {formatTime(elapsed)}
-          </span>
-          <span className="text-xs font-bold uppercase text-text-dim">
-            {t("trip.dashboard.time")}
-          </span>
+      {/* Bike connected: battery / distance / time. Otherwise distance / CO₂ / time. */}
+      <div className="grid grid-cols-3 gap-3 px-6 pb-4 land:pb-2" data-testid="tracking-tiles">
+        {bike ? (
+          <BatteryTile bike={bike} />
+        ) : (
+          <div className={TILE}>
+            <span className={`${TILE_VALUE} text-text tabular-nums`}>{distance.toFixed(1)}</span>
+            <span className={TILE_LABEL}>{t("trip.dashboard.km")}</span>
+          </div>
+        )}
+        {bike ? (
+          <div className={TILE}>
+            <span className={`${TILE_VALUE} text-text tabular-nums`}>{distance.toFixed(1)}</span>
+            <span className={TILE_LABEL}>{t("trip.dashboard.km")}</span>
+          </div>
+        ) : (
+          <div className={TILE}>
+            <span className={`${TILE_VALUE} text-primary-light tabular-nums`}>
+              {co2Saved.toFixed(1)}
+            </span>
+            <span className={TILE_LABEL}>{t("trip.dashboard.co2Unit")}</span>
+          </div>
+        )}
+        <div className={TILE}>
+          <span className={`${TILE_VALUE} text-text tabular-nums`}>{formatTime(elapsed)}</span>
+          <span className={TILE_LABEL}>{t("trip.dashboard.time")}</span>
         </div>
       </div>
     </>
+  );
+}
+
+function BatteryTile({ bike }: { bike: TrackingBikeReading }) {
+  const t = useT();
+  const tone = batteryTone(bike.batteryPercent);
+  const valueClass = bike.stale ? "text-text-muted" : BATTERY_TEXT_CLASS[tone];
+  return (
+    <div
+      className={`${TILE} ${tone === "critical" && !bike.stale ? "ring-2 ring-danger/60" : ""}`}
+      data-testid="battery-tile"
+      data-tone={tone}
+      data-stale={bike.stale}
+    >
+      <span
+        className={`flex items-center justify-center gap-1 text-2xl font-extrabold tracking-tighter tabular-nums ${valueClass}`}
+      >
+        <BatteryIcon percent={bike.batteryPercent} size={18} />
+        {bike.batteryPercent}%
+      </span>
+      <span className={`${TILE_LABEL} flex items-center justify-center gap-1`}>
+        {bike.stale ? (
+          t("trip.dashboard.batteryStale")
+        ) : bike.rangeKm != null ? (
+          <>
+            <Triangle size={9} aria-hidden />
+            {bike.rangeLearned && "≈"}
+            {bike.rangeKm.toFixed(0)} {t("trip.dashboard.km")}
+          </>
+        ) : (
+          t("trip.dashboard.battery")
+        )}
+      </span>
+    </div>
   );
 }

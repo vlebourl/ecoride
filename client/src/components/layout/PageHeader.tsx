@@ -28,7 +28,7 @@ export function PageHeader({ title, subtitle, titleHidden, back, center, right }
     <>
       <header
         role="banner"
-        className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-bg/80 px-6 py-4 backdrop-blur-xl land:py-2"
+        className={`sticky top-0 z-40 flex items-center justify-between gap-3 bg-bg/80 py-4 backdrop-blur-xl land:py-2 ${center ? "px-4" : "px-6"}`}
       >
         {/* min-w-0 makes this the row's pressure valve: with the Super73 connected
             the centre slot and the GPS badge are what the rider needs, so the
@@ -49,7 +49,13 @@ export function PageHeader({ title, subtitle, titleHidden, back, center, right }
               <span className="text-text">eco</span>
               <span className="text-primary-light">Ride</span>
             </span>
-            <span className="shrink-0 text-xs text-text-dim">v{__APP_VERSION__}</span>
+            {/* A centre slot (the Super73 cluster) leaves no room on a phone: the
+                version gives way so the brand is not cut to "ec…". */}
+            <span
+              className={`shrink-0 text-xs text-text-dim ${center ? "hidden sm:inline land:inline" : ""}`}
+            >
+              v{__APP_VERSION__}
+            </span>
           </div>
         </div>
         {center ? <div className="flex items-center">{center}</div> : null}

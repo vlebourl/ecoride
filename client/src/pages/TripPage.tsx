@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { AlertTriangle, LocateFixed } from "lucide-react";
+import { AlertTriangle, BluetoothOff, LocateFixed } from "lucide-react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { useCreateTrip, useProfile, useTripPresets } from "@/hooks/queries";
 import { CO2_KG_PER_LITER } from "@ecoride/shared/types";
@@ -38,6 +38,8 @@ import { BatteryIndicator } from "@/components/trip/BatteryIndicator";
 import { useLearnedRange } from "@/hooks/useBatteryUsage";
 import { isRangeShort, learnedRemainingKm } from "@/lib/battery-usage";
 import { HeadlightIndicator } from "@/components/trip/HeadlightIndicator";
+import { MODE_LABELS } from "@/lib/super73-labels";
+import { useRideBikeReading } from "@/hooks/useRideBikeReading";
 import { useAutoTripHandlers } from "@/hooks/useAutoTrip";
 import { endSessionAtLastMovement, isAutoTripWorthSaving, type AutoTripEnd } from "@/lib/auto-trip";
 
@@ -102,6 +104,22 @@ export function TripPage() {
   const recovery = useSessionRecovery({ gps });
   const [uiState, setUiState] = useState<TripState>(() => recovery.initialUiState ?? "idle");
   const manual = useManualTrip(tripPresets);
+  const modeLabel = s73Connected && ble.bikeState ? MODE_LABELS[ble.bikeState.mode] : null;
+  const rideBike = useRideBikeReading({
+    tracking: uiState === "tracking",
+    connected: s73Connected,
+    batteryPercent: ble.batteryPercent,
+    rangeKm: learnedRangeKm ?? ble.rangeKm,
+    rangeLearned: learnedRangeKm !== null,
+  });
+  // Bike in play on this trip (live or just lost): say where the speed comes from,
+  // since losing the link silently swaps bike speed for GPS speed.
+  const speedSource =
+    uiState === "tracking" && (s73Connected || rideBike.lost)
+      ? ble.bikeSpeedKmh != null
+        ? "bike"
+        : "gps"
+      : null;
 
   // Fix 1.7: Navigation guard — beforeunload for browser close/refresh
   useEffect(() => {
@@ -406,12 +424,20 @@ export function TripPage() {
         center={
           s73Connected ? (
             <div className="flex items-center gap-2">
-              <BatteryIndicator
-                percent={ble.batteryPercent}
-                rangeKm={learnedRangeKm ?? ble.rangeKm}
-                learned={learnedRangeKm !== null}
-              />
-              <HeadlightIndicator />
+              {/* While riding, battery and range live in the dashboard's big tile. */}
+              {uiState !== "tracking" && (
+                <BatteryIndicator
+                  percent={ble.batteryPercent}
+                  rangeKm={learnedRangeKm ?? ble.rangeKm}
+                  learned={learnedRangeKm !== null}
+                />
+              )}
+              {/* Sideways phone while riding: the lights get their own tall column. */}
+              <div
+                className={`flex items-center gap-2 ${uiState === "tracking" ? "land:hidden" : ""}`}
+              >
+                <HeadlightIndicator />
+              </div>
             </div>
           ) : undefined
         }
@@ -444,6 +470,19 @@ export function TripPage() {
         </div>
       )}
 
+      {rideBike.lost && (
+        <div
+          role="alert"
+          data-testid="bike-lost-banner"
+          className="z-40 flex items-center gap-3 bg-warning/20 px-6 py-3"
+        >
+          <BluetoothOff size={18} className="shrink-0 text-warning" aria-hidden />
+          <span className="text-sm font-bold text-warning">
+            {ble.status === "connecting" ? t("trip.bike.lostReconnecting") : t("trip.bike.lost")}
+          </span>
+        </div>
+      )}
+
       {uiState === "idle" && saveError && (
         <div role="status" className="bg-primary/10 px-6 py-3 text-sm text-primary-light">
           {saveError}
@@ -456,9 +495,9 @@ export function TripPage() {
           Sideways phone (`land:`): the map fills the left column at full height
           and both panels stack in a right column, dashboard on top and actions
           at the bottom, so a handlebar-mounted phone keeps a usable map. */}
-      <div className="flex min-h-0 flex-1 flex-col land:grid land:grid-cols-[minmax(0,1fr)_minmax(19rem,42%)] land:grid-rows-[minmax(0,1fr)_auto]">
+      <div className="flex min-h-0 flex-1 flex-col land:grid land:grid-cols-[minmax(0,1fr)_auto_minmax(19rem,46%)] land:grid-rows-[minmax(0,1fr)_auto]">
         <div
-          className="contents land:col-start-2 land:row-start-1 land:block land:min-h-0 land:overflow-y-auto"
+          className="contents land:col-start-3 land:row-start-1 land:block land:min-h-0 land:overflow-y-auto"
           data-testid="trip-panel-top"
         >
           {/* === TRACKING MODE: dashboard first, map below === */}
@@ -473,6 +512,9 @@ export function TripPage() {
                 formatTime={formatTime}
                 assistLevel={assistLevel}
                 classeLevel={classeLevel}
+                modeLabel={modeLabel}
+                bike={rideBike.reading}
+                speedSource={speedSource}
               />
 
               {navigation.destination && (
@@ -500,6 +542,17 @@ export function TripPage() {
             </>
           )}
         </div>
+
+        {/* Landscape ride, bike connected: headlight and flash as a tall column
+            between the map and the dashboard. Portrait keeps them in the header. */}
+        {uiState === "tracking" && s73Connected && (
+          <div
+            className="hidden land:col-start-2 land:row-span-2 land:row-start-1 land:flex land:w-24 land:flex-col land:gap-3 land:py-3 land:pl-3"
+            data-testid="ride-light-column"
+          >
+            <HeadlightIndicator variant="tall" />
+          </div>
+        )}
 
         {uiState === "tracking" && (
           <div
@@ -596,7 +649,7 @@ export function TripPage() {
         )}
 
         <div
-          className="contents land:col-start-2 land:row-start-2 land:flex land:max-h-[calc(100dvh_-_4rem)] land:flex-col land:justify-end-safe land:overflow-y-auto"
+          className="contents land:col-start-3 land:row-start-2 land:flex land:max-h-[calc(100dvh_-_4rem)] land:flex-col land:justify-end-safe land:overflow-y-auto"
           data-testid="trip-panel-bottom"
         >
           {/* Stopped summary */}

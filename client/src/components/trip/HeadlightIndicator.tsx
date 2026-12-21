@@ -12,7 +12,15 @@ import { useSuper73 } from "@/hooks/useSuper73";
  * last reported, so a write the bike refuses shows up as the icon staying put
  * instead of the UI sitting on an optimistic value.
  */
-export function HeadlightIndicator() {
+interface HeadlightIndicatorProps {
+  /**
+   * "tall": the landscape ride column. Both buttons stretch to fill a vertical
+   * strip, with a text label, so the rider can hit them blind on the handlebar.
+   */
+  variant?: "compact" | "tall";
+}
+
+export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorProps = {}) {
   const t = useT();
   const { status, bikeState, setLight, flashLight } = useSuper73();
   const [flashing, setFlashing] = useState(false);
@@ -27,6 +35,43 @@ export function HeadlightIndicator() {
     setFlashing(true);
     void flashLight().finally(() => setFlashing(false));
   };
+
+  if (variant === "tall") {
+    const tall =
+      "flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-2 rounded-2xl text-xs font-black uppercase tracking-wider active:scale-95 disabled:opacity-50";
+    return (
+      <>
+        <button
+          type="button"
+          data-testid="ride-headlight"
+          data-state={on ? "on" : "off"}
+          aria-pressed={on}
+          aria-label={on ? t("super73.headlight.turnOff") : t("super73.headlight.turnOn")}
+          disabled={!connected}
+          onClick={() => void setLight(!on)}
+          className={`${tall} ${
+            on
+              ? "bg-warning/20 text-warning ring-2 ring-warning/40"
+              : "bg-surface-low/80 text-text-muted"
+          }`}
+        >
+          {on ? <Lightbulb size={34} aria-hidden /> : <LightbulbOff size={34} aria-hidden />}
+          <span aria-hidden="true">{t("super73.headlight.lightShort")}</span>
+        </button>
+        <button
+          type="button"
+          data-testid="ride-flash"
+          aria-label={t("super73.headlight.flash")}
+          disabled={!connected || flashing}
+          onClick={flash}
+          className={`${tall} bg-surface-low/80 text-text-muted`}
+        >
+          <Flashlight size={34} aria-hidden />
+          <span aria-hidden="true">{t("super73.headlight.flashShort")}</span>
+        </button>
+      </>
+    );
+  }
 
   return (
     <>

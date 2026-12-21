@@ -6,6 +6,7 @@ import { TripMiniMap } from "@/components/TripMiniMap";
 import { formatLongDate } from "@/lib/format-utils";
 import { tripLabelKey } from "@/lib/trip-utils";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 type AdminTripDetailSheetProps = {
   selectedTrip: AdminStatsTrip | null;
@@ -42,17 +43,19 @@ export function AdminTripDetailSheet({
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-surface-highest" />
         <div className="mb-6 flex items-start justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-text-dim">
+            <p className="text-xs font-bold uppercase tracking-widest text-text-muted">
               {selectedTrip.userName}
             </p>
             <h3 className="text-lg font-bold">{t(tripLabelKey(selectedTrip.startedAt))}</h3>
             <p className="text-sm text-text-muted">{formatLongDate(selectedTrip.startedAt)}</p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-text-muted active:bg-surface-high"
+            aria-label={t("admin.tripDetail.closeAria")}
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-text-muted active:bg-surface-high"
           >
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
         {isPending && (
@@ -65,14 +68,14 @@ export function AdminTripDetailSheet({
             {Array.isArray(tripDetail.gpsPoints) && tripDetail.gpsPoints.length > 1 ? (
               <TripMiniMap gpsPoints={tripDetail.gpsPoints} />
             ) : (
-              <p className="mb-4 text-center text-xs text-text-dim">
+              <p className="mb-4 text-center text-xs text-text-muted">
                 {t("stats.detail.manualEntry")}
               </p>
             )}
             <div className="grid grid-cols-3 gap-4 text-center">
               <div>
                 <p className="text-xl font-bold text-primary-light">
-                  {Number(tripDetail.distanceKm).toFixed(1)}
+                  {fmt(Number(tripDetail.distanceKm), 1)}
                 </p>
                 <p className="text-xs font-bold uppercase text-text-muted">
                   {t("stats.detail.km")}
@@ -80,7 +83,7 @@ export function AdminTripDetailSheet({
               </div>
               <div>
                 <p className="text-xl font-bold text-primary-light">
-                  {tripDetail.co2SavedKg.toFixed(1)}
+                  {fmt(tripDetail.co2SavedKg, 1)}
                 </p>
                 <p className="text-xs font-bold uppercase text-text-muted">
                   {t("stats.detail.co2")}
@@ -88,7 +91,7 @@ export function AdminTripDetailSheet({
               </div>
               <div>
                 <p className="text-xl font-bold text-primary-light">
-                  {tripDetail.moneySavedEur.toFixed(2)}
+                  {fmt(tripDetail.moneySavedEur, 2)}
                 </p>
                 <p className="text-xs font-bold uppercase text-text-muted">
                   {t("stats.detail.eur")}

@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 interface NavigationBannerProps {
   nextInstruction: string | null;
@@ -24,8 +25,8 @@ interface NavigationBannerProps {
 }
 
 function formatDistance(metres: number): string {
-  if (metres >= 1000) return `${(metres / 1000).toFixed(1)} km`;
-  return `${Math.round(metres)} m`;
+  if (metres >= 1000) return `${fmt(metres / 1000, 1)} km`;
+  return `${fmt(metres, 0)} m`;
 }
 
 // Map ORS maneuver type → Lucide icon

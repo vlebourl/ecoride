@@ -35,6 +35,21 @@ describe("theme contrast", () => {
     },
   );
 
+  // Critique F47: text-dim on surface-high (manual-entry placeholders, idle
+  // light buttons) was 3.8:1.
+  it.each(["surface-low", "surface-elevated", "surface-high"])(
+    "text-muted and text-dim clear 4.5:1 on %s",
+    (bg) => {
+      for (const fg of ["text-muted", "text-dim"]) {
+        expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
+  it("text-muted clears 4.5:1 on surface-highest", () => {
+    expect(contrast(token("text-muted"), token("surface-highest"))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("white text clears 4.5:1 on the filled danger red", () => {
     expect(contrast("#ffffff", token("danger-fill"))).toBeGreaterThanOrEqual(4.5);
   });

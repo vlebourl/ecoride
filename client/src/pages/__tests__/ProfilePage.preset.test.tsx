@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ProfilePage } from "../ProfilePage";
 import { I18nProvider } from "@/i18n/provider";
 
@@ -117,7 +117,7 @@ describe("ProfilePage preset management", () => {
   });
 
   it("shows trip presets in Profile and deletes them from there", () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirmSpy = vi.spyOn(window, "confirm");
 
     render(
       <I18nProvider>
@@ -130,10 +130,14 @@ describe("ProfilePage preset management", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
 
-    expect(confirmSpy).toHaveBeenCalledWith(
-      "Supprimer le trajet pré-enregistré « Domicile → Travail » ?",
-    );
-    expect(deleteTripPresetMock).toHaveBeenCalledWith("preset-1");
+    // In-app sheet, not window.confirm (critique F14).
+    expect(confirmSpy).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog", {
+      name: "Supprimer le trajet pré-enregistré « Domicile → Travail » ?",
+    });
+    expect(deleteTripPresetMock).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Supprimer" }));
+    expect(deleteTripPresetMock).toHaveBeenCalledWith("preset-1", expect.anything());
   });
 
   it("hydrates the vehicle form with the current profile values when opened", () => {
@@ -143,7 +147,7 @@ describe("ProfilePage preset management", () => {
       </I18nProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Mon véhicule" }));
+    fireEvent.click(screen.getByRole("button", { name: /Voiture de comparaison/ }));
 
     expect(screen.getByDisplayValue("Longtail Cargo")).toBeTruthy();
     expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("sp98");

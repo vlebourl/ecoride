@@ -171,11 +171,14 @@ test.describe("Admin push notifications (#92)", () => {
       .getByPlaceholder("Contenu de la notification...")
       .fill("Les milestones sont disponibles.");
 
+    // Sending to everyone is opt-in (F36): tick it explicitly.
+    await page.getByRole("checkbox", { name: "Envoyer à tous les utilisateurs" }).check();
+
     // Submit
-    await page.getByText("Envoyer").click();
+    await page.getByRole("button", { name: "Envoyer", exact: true }).click();
 
     // Should show success
-    await expect(page.getByText(/Envoy/)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole("button", { name: "Envoyé !" })).toBeVisible({ timeout: 5000 });
 
     // History should show an entry
     await expect(page.getByText("Bienvenue !")).toBeVisible();

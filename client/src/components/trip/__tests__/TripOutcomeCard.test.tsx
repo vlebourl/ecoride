@@ -25,9 +25,9 @@ describe("TripOutcomeCard", () => {
   it("shows the saved trip's km, CO₂ and money, then clears itself", () => {
     const { onDismiss } = renderCard({ kind: "saved", trip, newBadges: [] });
     const card = screen.getByTestId("trip-outcome");
-    expect(card.textContent).toContain("6.4");
-    expect(card.textContent).toContain("1.0");
-    expect(card.textContent).toContain("0.93");
+    expect(card.textContent).toContain("6,4");
+    expect(card.textContent).toContain("1,0");
+    expect(card.textContent).toContain("0,93");
     expect(screen.queryByTestId("trip-outcome-badge")).toBeNull();
 
     act(() => vi.advanceTimersByTime(TRIP_SAVED_CARD_MS));

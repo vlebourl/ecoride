@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Map as MapIcon, Trash2 } from "lucide-react";
+import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { useT } from "@/i18n/provider";
 import { clearTileCache, formatBytes, getTileCacheInfo } from "@/lib/tile-cache";
 
@@ -14,6 +15,8 @@ export function MapCacheRow() {
   const [approxBytes, setApproxBytes] = useState<number | null>(null);
   const [clearing, setClearing] = useState(false);
   const [justCleared, setJustCleared] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [clearFailed, setClearFailed] = useState(false);
 
   const refresh = useCallback(async () => {
     const info = await getTileCacheInfo();
@@ -22,21 +25,38 @@ export function MapCacheRow() {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let cancelled = false;
+    void getTileCacheInfo().then((info) => {
+      if (cancelled) return;
+      setEntries(info.entries);
+      setApproxBytes(info.approxBytes);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleClear = useCallback(async () => {
-    if (!window.confirm(t("profile.mapCache.clearConfirm"))) return;
+    setConfirmOpen(false);
     setClearing(true);
+    setClearFailed(false);
     try {
-      await clearTileCache();
+      // clearTileCache swallows errors and reports false; the button is only
+      // enabled when tiles exist, so false here means the delete failed.
+      const cleared = await clearTileCache();
       await refresh();
+      if (!cleared) {
+        setClearFailed(true);
+        return;
+      }
       setJustCleared(true);
       setTimeout(() => setJustCleared(false), 2000);
+    } catch {
+      setClearFailed(true);
     } finally {
       setClearing(false);
     }
-  }, [refresh, t]);
+  }, [refresh]);
 
   const entriesLabel =
     entries === 0
@@ -51,21 +71,21 @@ export function MapCacheRow() {
         <MapIcon size={20} className="text-text-muted" />
         <span className="text-sm font-medium">{t("profile.mapCache.row")}</span>
       </div>
-      <p className="ml-9 text-xs text-text-dim">{t("profile.mapCache.description")}</p>
+      <p className="ml-9 text-xs text-text-muted">{t("profile.mapCache.description")}</p>
       <div className="ml-9 flex items-center justify-between gap-3">
         <div className="min-w-0 text-xs text-text-muted">
           <div>{entriesLabel}</div>
           {approxBytes !== null && approxBytes > 0 && (
-            <div className="text-text-dim">
+            <div className="text-text-muted">
               {t("profile.mapCache.approxSize", { size: formatBytes(approxBytes) })}
             </div>
           )}
         </div>
         <button
           type="button"
-          onClick={handleClear}
+          onClick={() => setConfirmOpen(true)}
           disabled={clearing || entries === 0}
-          className="flex shrink-0 items-center gap-2 rounded-lg bg-surface-high px-3 py-2 text-xs font-bold text-text-muted active:scale-95 disabled:opacity-50"
+          className="flex shrink-0 items-center gap-2 rounded-lg bg-surface-high min-h-11 px-3 text-xs font-bold text-text active:scale-95 disabled:opacity-50"
         >
           <Trash2 size={14} />
           {justCleared
@@ -75,6 +95,20 @@ export function MapCacheRow() {
               : t("profile.mapCache.clear")}
         </button>
       </div>
+      {clearFailed && (
+        <p role="alert" className="ml-9 text-xs text-danger">
+          {t("profile.mapCache.clearError")}
+        </p>
+      )}
+      <ConfirmSheet
+        open={confirmOpen}
+        title={t("profile.mapCache.clearConfirmTitle")}
+        confirmLabel={t("profile.mapCache.clearConfirmAction")}
+        onConfirm={() => void handleClear()}
+        onCancel={() => setConfirmOpen(false)}
+      >
+        {t("profile.mapCache.clearConfirm")}
+      </ConfirmSheet>
     </div>
   );
 }

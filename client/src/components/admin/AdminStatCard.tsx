@@ -13,7 +13,7 @@ export function AdminStatCard({
     <div className="rounded-xl bg-surface-low p-5">
       <div className="flex items-center gap-2">
         {icon}
-        <span className="text-xs font-bold uppercase tracking-widest text-text-dim">{label}</span>
+        <span className="text-xs font-bold uppercase tracking-widest text-text-muted">{label}</span>
       </div>
       <div className="mt-2">
         {loading ? (

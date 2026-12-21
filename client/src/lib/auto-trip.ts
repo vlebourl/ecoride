@@ -1,4 +1,5 @@
 import type { TrackingSession } from "@/hooks/useGpsTracking";
+import { MIN_SAVABLE_TRIP_KM } from "@/lib/trip-thresholds";
 
 /**
  * Auto start/stop of a trip from the Super73's Bluetooth link.
@@ -162,7 +163,7 @@ export function isAutoTripWorthSaving(
   config: AutoTripConfig = AUTO_TRIP_CONFIG,
 ): boolean {
   if (session.durationSec < 1) return false;
-  return session.distanceKm >= (end.autoStarted ? config.minAutoTripKm : 0.01);
+  return session.distanceKm >= (end.autoStarted ? config.minAutoTripKm : MIN_SAVABLE_TRIP_KM);
 }
 
 // Kept on the device rather than in the profile: the setting only means

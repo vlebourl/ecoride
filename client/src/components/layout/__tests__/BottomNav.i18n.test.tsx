@@ -26,10 +26,10 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", createLocalStorageMock());
 });
 
-const renderNav = () =>
+const renderNav = (path = "/") =>
   render(
     <I18nProvider>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <BottomNav />
       </MemoryRouter>
     </I18nProvider>,
@@ -42,7 +42,7 @@ describe("BottomNav i18n", () => {
     expect(screen.getByRole("navigation", { name: "Navigation principale" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Accueil/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Trajet/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Commu/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Commu" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Profil/ })).toBeTruthy();
   });
 
@@ -54,5 +54,24 @@ describe("BottomNav i18n", () => {
     expect(screen.getByRole("link", { name: /Trip/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Community/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Profile/ })).toBeTruthy();
+  });
+
+  it.each(["/profile", "/vehicle", "/admin"])(
+    "marks Profil as the current tab on %s (F30)",
+    (path) => {
+      localStorage.setItem("ecoride-locale", "fr");
+      renderNav(path);
+      expect(screen.getByRole("link", { name: "Profil" }).getAttribute("aria-current")).toBe(
+        "page",
+      );
+      expect(screen.getByRole("link", { name: "Accueil" }).getAttribute("aria-current")).toBeNull();
+    },
+  );
+
+  it("marks only Accueil on the home route", () => {
+    localStorage.setItem("ecoride-locale", "fr");
+    renderNav("/");
+    expect(screen.getByRole("link", { name: "Accueil" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Profil" }).getAttribute("aria-current")).toBeNull();
   });
 });

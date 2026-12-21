@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { AlertTriangle, CloudOff } from "lucide-react";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
+import { canSaveTrip } from "@/lib/trip-thresholds";
 
 export interface StoppedSummaryProps {
   distance: number;
@@ -34,13 +36,13 @@ export function StoppedSummary({
         <h2 className="mb-4 text-lg font-bold">{t("trip.stopped.title")}</h2>
         <div className="grid grid-cols-3 gap-4 text-center">
           <div>
-            <div className="text-2xl font-black text-primary-light">{distance.toFixed(1)}</div>
+            <div className="text-2xl font-black text-primary-light">{fmt(distance, 1)}</div>
             <div className="text-xs font-bold uppercase text-text-muted">
               {t("trip.dashboard.km")}
             </div>
           </div>
           <div>
-            <div className="text-2xl font-black text-primary-light">{co2Saved.toFixed(1)}</div>
+            <div className="text-2xl font-black text-primary-light">{fmt(co2Saved, 1)}</div>
             <div className="text-xs font-bold uppercase text-text-muted">
               {t("trip.dashboard.co2Unit")}
             </div>
@@ -66,14 +68,14 @@ export function StoppedSummary({
           <button
             type="button"
             onClick={onSave}
-            disabled={isSaving || distance < 0.01}
-            title={distance < 0.01 ? t("trip.stopped.tooShortTitle") : undefined}
+            disabled={isSaving || !canSaveTrip(distance)}
+            title={!canSaveTrip(distance) ? t("trip.stopped.tooShortTitle") : undefined}
             className="flex-1 rounded-xl bg-primary py-4 text-sm font-black uppercase tracking-widest text-bg active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSaving ? "..." : t("trip.stopped.save")}
           </button>
         </div>
-        {distance < 0.01 && (
+        {!canSaveTrip(distance) && (
           <p className="mt-3 text-center text-xs text-text-muted">
             {t("trip.stopped.tooShortMsg")}
           </p>

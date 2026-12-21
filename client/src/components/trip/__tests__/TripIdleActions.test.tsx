@@ -4,8 +4,15 @@ import { TripIdleActions } from "../TripIdleActions";
 import { I18nProvider } from "@/i18n/provider";
 
 const connectMock = vi.fn();
+const bike = vi.hoisted(() => ({ status: "disconnected" }));
 vi.mock("@/hooks/useSuper73", () => ({
-  useSuper73: () => ({ status: "disconnected", connect: connectMock }),
+  useSuper73: () => ({
+    status: bike.status,
+    connect: connectMock,
+    bikeState: { mode: "eco", assist: 2, light: false, region: "eu" },
+    setLight: vi.fn(),
+    flashLight: vi.fn().mockResolvedValue(undefined),
+  }),
 }));
 
 function renderActions(props?: Partial<React.ComponentProps<typeof TripIdleActions>>) {
@@ -77,5 +84,22 @@ describe("TripIdleActions", () => {
     renderActions({ super73Enabled: false });
 
     expect(screen.queryByRole("button", { name: /super73/i })).toBeNull();
+  });
+
+  // Critique F39: the idle light controls were bare icons in the page header.
+  it("puts labelled headlight and flash buttons with the actions when the bike is connected", () => {
+    bike.status = "connected";
+    renderActions({ showLights: true });
+    bike.status = "disconnected";
+    const row = screen.getByTestId("idle-light-row");
+    expect(row.textContent).toContain("Phare");
+    expect(row.textContent).toContain("Appel");
+    expect(screen.getByRole("button", { name: "Allumer le phare" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Appel de phares" })).toBeTruthy();
+  });
+
+  it("leaves the light row out when no bike is connected", () => {
+    renderActions();
+    expect(screen.queryByTestId("idle-light-row")).toBeNull();
   });
 });

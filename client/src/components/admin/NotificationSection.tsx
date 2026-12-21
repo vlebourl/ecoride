@@ -15,7 +15,8 @@ export function NotificationSection({
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [url, setUrl] = useState("");
-  const [sendAll, setSendAll] = useState(true);
+  // F36: off by default — a push to every rider must be a deliberate choice.
+  const [sendAll, setSendAll] = useState(false);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
 
@@ -43,8 +44,8 @@ export function NotificationSection({
   return (
     <section className="space-y-4">
       <div className="flex items-center gap-2">
-        <Bell size={18} className="text-primary-light" />
-        <h3 className="text-sm font-bold uppercase tracking-widest text-text-dim">
+        <Bell size={18} className="text-primary-light" aria-hidden="true" />
+        <h3 className="text-sm font-bold uppercase tracking-widest text-text-muted">
           {t("admin.notifications.title")}
         </h3>
       </div>
@@ -56,25 +57,28 @@ export function NotificationSection({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={t("admin.notifications.titlePlaceholder")}
+          aria-label={t("admin.notifications.titlePlaceholder")}
           required
           maxLength={100}
-          className="w-full rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-dim focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder={t("admin.notifications.bodyPlaceholder")}
+          aria-label={t("admin.notifications.bodyPlaceholder")}
           required
           maxLength={500}
           rows={3}
-          className="w-full resize-none rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-dim focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full resize-none rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
         <input
           type="text"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder={t("admin.notifications.urlPlaceholder")}
-          className="w-full rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-dim focus:outline-none focus:ring-2 focus:ring-primary/30"
+          aria-label={t("admin.notifications.urlPlaceholder")}
+          className="w-full rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
 
         {/* Target selection */}
@@ -91,10 +95,14 @@ export function NotificationSection({
             </span>
           </label>
 
+          {!sendAll && selectedUserIds.length === 0 && (
+            <p className="text-xs text-text-muted">{t("admin.notifications.pickHint")}</p>
+          )}
+
           {!sendAll && users && (
             <div className="max-h-40 overflow-y-auto rounded-lg bg-surface-high p-2">
               {users.map((u) => (
-                <label key={u.id} className="flex items-center gap-2 px-2 py-1.5">
+                <label key={u.id} className="flex min-h-11 items-center gap-2 px-2">
                   <input
                     type="checkbox"
                     checked={selectedUserIds.includes(u.id)}
@@ -105,7 +113,7 @@ export function NotificationSection({
                     }
                     className="accent-primary"
                   />
-                  <span className="text-xs text-text">{u.name ?? u.email}</span>
+                  <span className="text-sm text-text">{u.name ?? u.email}</span>
                 </label>
               ))}
             </div>
@@ -133,14 +141,16 @@ export function NotificationSection({
         </button>
 
         {sendNotification.isError && (
-          <p className="text-center text-xs text-danger">{t("admin.notifications.error")}</p>
+          <p role="alert" className="text-center text-sm text-red-300">
+            {t("admin.notifications.error")}
+          </p>
         )}
       </form>
 
       {/* History */}
       {!historyPending && history && history.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-xs font-bold uppercase tracking-widest text-text-dim">
+          <h4 className="text-xs font-bold uppercase tracking-widest text-text-muted">
             {t("admin.notifications.history")}
           </h4>
           <div className="max-h-80 space-y-2 overflow-auto">
@@ -156,13 +166,13 @@ export function NotificationSection({
                       {n.sentCount} {t("admin.notifications.sentCount")}
                     </span>
                     {n.failedCount > 0 && (
-                      <span className="ml-1 text-xs text-danger">
+                      <span className="ml-1 text-xs text-red-300">
                         {n.failedCount} {t("admin.notifications.failedCount")}
                       </span>
                     )}
                   </div>
                 </div>
-                <div className="mt-2 flex items-center gap-2 text-xs text-text-dim">
+                <div className="mt-2 flex items-center gap-2 text-xs text-text-muted">
                   <span>
                     {n.targetUserIds
                       ? t("admin.notifications.targetUsers", { count: n.targetUserIds.length })

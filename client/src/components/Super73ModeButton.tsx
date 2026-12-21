@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { BluetoothOff, Loader2, Star } from "lucide-react";
+import { OffRoadConfirm } from "@/components/OffRoadConfirm";
 import { useSuper73, type BleStatus, type Super73TripModeSelection } from "@/hooks/useSuper73";
 import { nextCycleSelection } from "@/lib/super73-mode-cycle";
 import { useT } from "@/i18n/provider";
@@ -155,23 +157,63 @@ export function Super73ModeButton({ enabled, compact = false }: Props) {
 
       {ble.error && <p className="text-sm text-danger">{ble.error}</p>}
 
-      {ble.status === "connected" && ble.bikeState && (
-        <div className="grid grid-cols-2 gap-3">
-          {(["eco", "tour", "sport", "race"] as const).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => ble.setMode(mode)}
-              className={`min-h-16 rounded-2xl px-4 py-4 text-center text-base font-bold uppercase tracking-wider transition-colors active:scale-95 ${
-                ble.bikeState?.mode === mode
-                  ? `${MODE_FILL_CLASS[mode]} text-bg`
-                  : "bg-surface-high text-text-muted"
-              }`}
-            >
-              {MODE_LABELS[mode]}
-            </button>
-          ))}
-        </div>
+      {ble.status === "connected" && ble.bikeState && <FullModeGrid />}
+    </div>
+  );
+}
+
+const FULL_MODES = ["eco", "tour", "sport", "race"] as const;
+
+/**
+ * Mon vélo mode grid. Every mode applies in one tap except Off-Road, which
+ * first asks for an inline confirmation because it is not road-legal
+ * (critique F8). The active mode uses the same fill as every other screen.
+ */
+function FullModeGrid() {
+  const t = useT();
+  const ble = useSuper73();
+  const [confirmOffRoad, setConfirmOffRoad] = useState(false);
+  const current = ble.bikeState?.mode;
+
+  const choose = (mode: (typeof FULL_MODES)[number]) => {
+    if (mode === "race" && current !== "race") {
+      setConfirmOffRoad(true);
+      return;
+    }
+    setConfirmOffRoad(false);
+    void ble.setMode(mode);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        {FULL_MODES.map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={current === mode}
+            onClick={() => choose(mode)}
+            className={`min-h-16 rounded-xl px-4 py-4 text-center text-base font-bold uppercase tracking-wider transition-colors active:scale-95 ${
+              current === mode
+                ? `${MODE_FILL_CLASS[mode]} text-bg`
+                : "bg-surface-high text-text-muted"
+            }`}
+          >
+            {MODE_LABELS[mode]}
+          </button>
+        ))}
+      </div>
+      {confirmOffRoad && (
+        <OffRoadConfirm
+          confirmLabel={t("vehicle.offRoad.confirm")}
+          onConfirm={() => {
+            setConfirmOffRoad(false);
+            void ble.setMode("race");
+          }}
+          onCancel={() => setConfirmOffRoad(false)}
+        />
       )}
+      <p className="text-xs text-text-muted">{t("vehicle.modes.epacHint")}</p>
     </div>
   );
 }

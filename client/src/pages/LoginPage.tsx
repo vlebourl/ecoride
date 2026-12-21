@@ -4,7 +4,12 @@ import { signIn, signUp } from "@/lib/auth";
 import { isNativeApp } from "@/lib/ble-native";
 import { nativeGoogleSignIn } from "@/lib/native-google";
 import { useT } from "@/i18n/provider";
-const appLogo = "/favicon.svg";
+import { AppMark } from "@/components/brand/AppMark";
+import { authErrorKey } from "@/lib/auth-errors";
+
+const inputClass =
+  "w-full rounded-xl border border-surface-highest bg-surface px-4 py-3 text-text outline-none focus:border-primary land:py-2.5";
+const labelTextClass = "text-sm font-medium text-text-muted";
 
 export function LoginPage() {
   const t = useT();
@@ -56,29 +61,16 @@ export function LoginPage() {
     e.preventDefault();
     setError("");
     setLoading(true);
+    const mode = isRegister ? "signup" : "signin";
 
     try {
-      if (isRegister) {
-        const { error: err } = await signUp.email({
-          email,
-          password,
-          name,
-        });
-        if (err) {
-          setError(err.message || t("login.errors.signup"));
-          setLoading(false);
-          return;
-        }
-      } else {
-        const { error: err } = await signIn.email({
-          email,
-          password,
-        });
-        if (err) {
-          setError(err.message || t("login.errors.signin"));
-          setLoading(false);
-          return;
-        }
+      const { error: err } = isRegister
+        ? await signUp.email({ email, password, name })
+        : await signIn.email({ email, password });
+      if (err) {
+        // Never the raw Better Auth message: it is English server text (F34).
+        setError(t(authErrorKey(err, mode)));
+        return;
       }
       navigate("/");
     } catch {
@@ -89,25 +81,29 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-bg px-6">
-      {/* Logo */}
-      <div className="mb-12 flex flex-col items-center gap-4">
-        <img src={appLogo} alt="ecoRide" className="h-20 w-20 rounded-2xl" />
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-bg px-6 py-10 land:flex-row land:gap-12 land:px-[max(2.5rem,env(safe-area-inset-left,0px))] land:py-4">
+      {/* Brand: above the form in portrait, left column in landscape (F35). */}
+      <div className="mb-10 flex flex-col items-center gap-4 land:mb-0 land:flex-1 land:items-start land:gap-3">
+        <span className="flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/15 text-primary-light land:h-16 land:w-16">
+          <AppMark size={44} />
+        </span>
         <h1 className="text-4xl font-black tracking-tighter">
           <span className="text-text">eco</span>
           <span className="text-primary-light">Ride</span>
         </h1>
-        <p className="text-center text-sm text-text-muted">{t("login.tagline")}</p>
+        <p className="text-center text-sm text-pretty text-text-muted land:max-w-xs land:text-left">
+          {t("login.tagline")}
+        </p>
       </div>
 
-      <div className="w-full max-w-sm">
+      <div className="w-full max-w-sm land:flex-1">
         {/* Google Sign In */}
         <button
           onClick={handleGoogleLogin}
           aria-label={t("login.google")}
-          className="flex w-full items-center justify-center gap-3 rounded-xl bg-white px-6 py-4 text-sm font-bold text-gray-800 shadow-lg active:scale-95"
+          className="flex w-full items-center justify-center gap-3 rounded-xl bg-white px-6 py-4 text-sm font-bold text-gray-800 shadow-lg active:scale-95 land:py-3"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path
               d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
               fill="#4285F4"
@@ -129,56 +125,60 @@ export function LoginPage() {
         </button>
 
         {/* Separator */}
-        <div className="my-6 flex items-center gap-3">
+        <div className="my-6 flex items-center gap-3 land:my-3">
           <div className="h-px flex-1 bg-surface-high" />
           <span className="text-sm text-text-muted">{t("login.or")}</span>
           <div className="h-px flex-1 bg-surface-high" />
         </div>
 
-        {/* Email/Password Form */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+        {/* Email/Password Form: visible labels, not placeholder-only (F34). */}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3 land:gap-2">
           {isRegister && (
-            <label>
-              <span className="sr-only">{t("login.name")}</span>
+            <label className="flex flex-col gap-1">
+              <span className={labelTextClass}>{t("login.name")}</span>
               <input
                 type="text"
-                placeholder={t("login.name")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
                 autoComplete="name"
-                className="rounded-xl border border-surface-high bg-surface px-4 py-3 text-white placeholder-text-muted outline-none focus:border-primary w-full"
+                className={inputClass}
               />
             </label>
           )}
-          <label>
-            <span className="sr-only">{t("login.email")}</span>
+          <label className="flex flex-col gap-1">
+            <span className={labelTextClass}>{t("login.email")}</span>
             <input
               type="email"
-              placeholder={t("login.email")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
-              className="rounded-xl border border-surface-high bg-surface px-4 py-3 text-white placeholder-text-muted outline-none focus:border-primary w-full"
+              inputMode="email"
+              className={inputClass}
             />
           </label>
-          <label>
-            <span className="sr-only">{t("login.password")}</span>
+          <label className="flex flex-col gap-1">
+            <span className={labelTextClass}>{t("login.password")}</span>
             <input
               type="password"
-              placeholder={t("login.password")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={8}
               autoComplete={isRegister ? "new-password" : "current-password"}
-              className="rounded-xl border border-surface-high bg-surface px-4 py-3 text-white placeholder-text-muted outline-none focus:border-primary w-full"
+              aria-describedby={isRegister ? "login-password-hint" : undefined}
+              className={inputClass}
             />
           </label>
+          {isRegister && (
+            <p id="login-password-hint" className="-mt-2 text-xs text-text-muted">
+              {t("login.passwordHint")}
+            </p>
+          )}
 
           {error && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-red-300">
               {error}
             </p>
           )}
@@ -186,7 +186,7 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-1 rounded-xl bg-primary py-3 font-bold text-black active:scale-95 disabled:opacity-50"
+            className="mt-1 min-h-12 rounded-xl bg-primary py-3 font-bold text-bg active:scale-95 disabled:opacity-50 land:min-h-11 land:py-2.5"
           >
             {loading
               ? t("login.loading")
@@ -197,7 +197,7 @@ export function LoginPage() {
         </form>
 
         {/* Toggle login/register */}
-        <p className="mt-4 text-center text-sm text-text-muted">
+        <p className="mt-4 text-center text-sm text-text-muted land:mt-3">
           {isRegister ? t("login.toggle.haveAccount") : t("login.toggle.noAccount")}{" "}
           <button
             type="button"
@@ -205,14 +205,14 @@ export function LoginPage() {
               setIsRegister(!isRegister);
               setError("");
             }}
-            className="text-primary underline"
+            className="min-h-11 font-semibold text-primary-light underline"
           >
             {isRegister ? t("login.submit.signin") : t("login.submit.signup")}
           </button>
         </p>
 
         {/* Privacy policy */}
-        <p className="mt-6 text-center text-xs text-text-muted">
+        <p className="mt-4 text-center text-sm text-text-muted land:mt-1">
           <Link to="/privacy" className="underline hover:text-text">
             {t("login.privacy")}
           </Link>

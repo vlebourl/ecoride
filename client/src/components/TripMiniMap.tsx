@@ -106,7 +106,7 @@ export function TripMiniMap({ gpsPoints }: { gpsPoints: GpsPoint[] }) {
             </div>
           )}
           {hasSpeedData && (
-            <div className="absolute bottom-2 right-2 flex items-center gap-0.5 rounded-md bg-bg/80 px-2 py-1 text-[10px] text-text-dim backdrop-blur-sm">
+            <div className="absolute bottom-2 right-2 flex items-center gap-0.5 rounded-md bg-bg/80 px-2 py-1 text-xs text-text-muted backdrop-blur-sm">
               {SPEED_LEGEND.map((s) => (
                 <div key={s.label} className="flex flex-col items-center">
                   <div className="h-1.5 w-4 rounded-full" style={{ backgroundColor: s.color }} />

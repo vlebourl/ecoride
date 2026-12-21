@@ -2,13 +2,17 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { FuelType } from "@ecoride/shared/types";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { ProfileActionsSection } from "@/components/profile/ProfileActionsSection";
+import {
+  ProfileActionsSection,
+  type ProfileInlineMessage,
+} from "@/components/profile/ProfileActionsSection";
 import { ProfileBadgesSection } from "@/components/profile/ProfileBadgesSection";
 import { ProfileFeedbackCard } from "@/components/profile/ProfileFeedbackCard";
 import { ProfileSettingsCard } from "@/components/profile/ProfileSettingsCard";
 import { ProfileSummarySection } from "@/components/profile/ProfileSummarySection";
 import { ProfileTripPresetsSection } from "@/components/profile/ProfileTripPresetsSection";
 import { ProfileVehicleEditorCard } from "@/components/profile/ProfileVehicleEditorCard";
+import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import {
   useAchievements,
   useDeleteAccount,
@@ -25,7 +29,14 @@ import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useT } from "@/i18n/provider";
 import { signOut } from "@/lib/auth";
 import { formatFullDate } from "@/lib/format-utils";
+import { importErrorKey } from "@/lib/import-error";
 import { isBleSupported } from "@/lib/super73-ble";
+
+/** The one in-app confirmation Profil can show at a time (critique F14). */
+type PendingConfirm =
+  | { kind: "import"; file: File }
+  | { kind: "deleteAccount" }
+  | { kind: "deletePreset"; id: string; label: string };
 
 export function ProfilePage() {
   const t = useT();
@@ -56,6 +67,10 @@ export function ProfilePage() {
   const [feedbackTitle, setFeedbackTitle] = useState("");
   const [feedbackDesc, setFeedbackDesc] = useState("");
   const [feedbackSent, setFeedbackSent] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const [importMessage, setImportMessage] = useState<ProfileInlineMessage | null>(null);
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
+  const [deletePresetError, setDeletePresetError] = useState<string | null>(null);
 
   const user = profileData?.user;
   const stats = profileData?.stats;
@@ -111,10 +126,15 @@ export function ProfilePage() {
   };
 
   const handleDeleteAccount = () => {
-    const confirmed = window.confirm(t("profile.delete.confirm"));
-    if (!confirmed) return;
+    setDeleteAccountError(null);
+    setPendingConfirm({ kind: "deleteAccount" });
+  };
+
+  const confirmDeleteAccount = () => {
+    setPendingConfirm(null);
     deleteAccount.mutate(undefined, {
       onSuccess: () => navigate("/login"),
+      onError: () => setDeleteAccountError(t("profile.delete.error")),
     });
   };
 
@@ -130,29 +150,35 @@ export function ProfilePage() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    const confirmed = window.confirm(t("profile.import.confirm"));
-    if (!confirmed) return;
+    setImportMessage(null);
+    setPendingConfirm({ kind: "import", file });
+  };
 
+  const confirmImport = (file: File) => {
+    setPendingConfirm(null);
     importData.mutate(file, {
       onSuccess: (data) => {
-        window.alert(
-          t("profile.import.success", { imported: data.imported, skipped: data.skipped }),
-        );
+        setImportMessage({
+          tone: "success",
+          text: t("profile.import.success", { imported: data.imported, skipped: data.skipped }),
+        });
       },
       onError: (error) => {
-        window.alert(
-          t("profile.import.error", {
-            message: error instanceof Error ? error.message : String(error),
-          }),
-        );
+        setImportMessage({ tone: "error", text: t(importErrorKey(error)) });
       },
     });
   };
 
   const handleDeleteTripPreset = (tripPresetId: string, label: string) => {
-    const confirmed = window.confirm(t("profile.presets.confirmDelete", { label }));
-    if (!confirmed) return;
-    deleteTripPreset.mutate(tripPresetId);
+    setDeletePresetError(null);
+    setPendingConfirm({ kind: "deletePreset", id: tripPresetId, label });
+  };
+
+  const confirmDeleteTripPreset = (tripPresetId: string) => {
+    setPendingConfirm(null);
+    deleteTripPreset.mutate(tripPresetId, {
+      onError: () => setDeletePresetError(t("profile.presets.deleteError")),
+    });
   };
 
   const handleFeedbackToggle = () => {
@@ -186,80 +212,129 @@ export function ProfilePage() {
     <>
       <PageHeader title={t("profile.header.title")} />
 
-      <div className="space-y-8 px-6 pb-6">
-        <ProfileSummarySection
-          user={user}
-          stats={stats}
-          fuelPrice={fuelPrice}
-          fuelPriceLoading={fuelPriceLoading}
-        />
+      {/* Portrait: one column. Landscape: identity, badges and presets on the
+          left, settings and account actions on the right (critique F29). */}
+      <div className="space-y-8 px-6 pb-6 land:grid land:grid-cols-2 land:items-start land:gap-x-8 land:space-y-0">
+        <div className="space-y-8">
+          <ProfileSummarySection
+            user={user}
+            stats={stats}
+            fuelPrice={fuelPrice}
+            fuelPriceLoading={fuelPriceLoading}
+          />
 
-        <ProfileBadgesSection achievements={achievements} />
+          <ProfileBadgesSection achievements={achievements} />
 
-        <ProfileTripPresetsSection
-          tripPresets={tripPresets}
-          deletePending={deleteTripPreset.isPending}
-          onDelete={handleDeleteTripPreset}
-        />
+          <ProfileTripPresetsSection
+            tripPresets={tripPresets}
+            deletePending={deleteTripPreset.isPending}
+            onDelete={handleDeleteTripPreset}
+            deleteError={deletePresetError}
+          />
+        </div>
 
-        <ProfileVehicleEditorCard
-          open={showVehicle}
-          vehicleModel={vehicleModel}
-          fuelType={fuelType}
-          consumption={consumption}
-          saveSuccess={saveSuccess}
-          saving={updateProfile.isPending}
-          onVehicleModelChange={setVehicleModel}
-          onFuelTypeChange={setFuelType}
-          onConsumptionChange={setConsumption}
-          onSave={handleSaveVehicle}
-        />
+        <div className="space-y-8">
+          <ProfileSettingsCard
+            user={user}
+            showPersonalInfo={showPersonalInfo}
+            push={push}
+            vehicleOpen={showVehicle}
+            vehicleEditor={
+              <ProfileVehicleEditorCard
+                open={showVehicle}
+                vehicleModel={vehicleModel}
+                fuelType={fuelType}
+                consumption={consumption}
+                saveSuccess={saveSuccess}
+                saving={updateProfile.isPending}
+                onVehicleModelChange={setVehicleModel}
+                onFuelTypeChange={setFuelType}
+                onConsumptionChange={setConsumption}
+                onSave={handleSaveVehicle}
+              />
+            }
+            bleSupported={isBleSupported()}
+            onTogglePersonalInfo={() => setShowPersonalInfo((current) => !current)}
+            onVehicleClick={handleVehicleToggle}
+            onSuper73RowClick={handleSuper73RowClick}
+            formatMemberSince={formatFullDate}
+          />
 
-        <ProfileSettingsCard
-          user={user}
-          showPersonalInfo={showPersonalInfo}
-          push={push}
-          bleSupported={isBleSupported()}
-          onTogglePersonalInfo={() => setShowPersonalInfo((current) => !current)}
-          onVehicleClick={handleVehicleToggle}
-          onSuper73RowClick={handleSuper73RowClick}
-          formatMemberSince={formatFullDate}
-        />
+          <ProfileFeedbackCard
+            open={showFeedback}
+            feedbackType={feedbackType}
+            feedbackTitle={feedbackTitle}
+            feedbackDescription={feedbackDesc}
+            feedbackSent={feedbackSent}
+            pending={submitFeedback.isPending}
+            isError={submitFeedback.isError}
+            onToggle={handleFeedbackToggle}
+            onFeedbackTypeChange={setFeedbackType}
+            onFeedbackTitleChange={setFeedbackTitle}
+            onFeedbackDescriptionChange={setFeedbackDesc}
+            onSubmit={handleFeedbackSubmit}
+          />
 
-        <ProfileFeedbackCard
-          open={showFeedback}
-          feedbackType={feedbackType}
-          feedbackTitle={feedbackTitle}
-          feedbackDescription={feedbackDesc}
-          feedbackSent={feedbackSent}
-          pending={submitFeedback.isPending}
-          isError={submitFeedback.isError}
-          onToggle={handleFeedbackToggle}
-          onFeedbackTypeChange={setFeedbackType}
-          onFeedbackTitleChange={setFeedbackTitle}
-          onFeedbackDescriptionChange={setFeedbackDesc}
-          onSubmit={handleFeedbackSubmit}
-        />
+          <input
+            ref={importFileRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportFile}
+            className="hidden"
+          />
 
-        <input
-          ref={importFileRef}
-          type="file"
-          accept="application/json,.json"
-          onChange={handleImportFile}
-          className="hidden"
-        />
-
-        <ProfileActionsSection
-          isAdmin={user.isAdmin}
-          onLogout={handleLogout}
-          onExport={handleExportData}
-          onImportClick={handleImportClick}
-          onDeleteAccount={handleDeleteAccount}
-          exportPending={exportData.isPending}
-          importPending={importData.isPending}
-          deletePending={deleteAccount.isPending}
-        />
+          <ProfileActionsSection
+            isAdmin={user.isAdmin}
+            onLogout={handleLogout}
+            onExport={handleExportData}
+            onImportClick={handleImportClick}
+            onDeleteAccount={handleDeleteAccount}
+            exportPending={exportData.isPending}
+            importPending={importData.isPending}
+            deletePending={deleteAccount.isPending}
+            importMessage={importMessage}
+            deleteError={deleteAccountError}
+          />
+        </div>
       </div>
+
+      <ConfirmSheet
+        open={pendingConfirm?.kind === "import"}
+        title={t("profile.import.confirmTitle", {
+          name: pendingConfirm?.kind === "import" ? pendingConfirm.file.name : "",
+        })}
+        confirmLabel={t("profile.import.confirmAction")}
+        onConfirm={() => pendingConfirm?.kind === "import" && confirmImport(pendingConfirm.file)}
+        onCancel={() => setPendingConfirm(null)}
+      >
+        {t("profile.import.confirm")}
+      </ConfirmSheet>
+
+      <ConfirmSheet
+        open={pendingConfirm?.kind === "deletePreset"}
+        tone="danger"
+        title={t("profile.presets.confirmDelete", {
+          label: pendingConfirm?.kind === "deletePreset" ? pendingConfirm.label : "",
+        })}
+        confirmLabel={t("profile.presets.delete")}
+        onConfirm={() =>
+          pendingConfirm?.kind === "deletePreset" && confirmDeleteTripPreset(pendingConfirm.id)
+        }
+        onCancel={() => setPendingConfirm(null)}
+      >
+        {t("profile.presets.confirmDeleteBody")}
+      </ConfirmSheet>
+
+      <ConfirmSheet
+        open={pendingConfirm?.kind === "deleteAccount"}
+        tone="danger"
+        title={t("profile.delete.confirmTitle")}
+        confirmLabel={t("profile.delete.confirmAction")}
+        onConfirm={confirmDeleteAccount}
+        onCancel={() => setPendingConfirm(null)}
+      >
+        {t("profile.delete.confirm")}
+      </ConfirmSheet>
     </>
   );
 }

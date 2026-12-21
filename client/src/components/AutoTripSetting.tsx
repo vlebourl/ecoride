@@ -13,17 +13,17 @@ export function AutoTripSetting() {
   };
 
   return (
-    <section className="rounded-2xl bg-surface-container p-4">
+    <section className="rounded-xl bg-surface-low p-4">
       <h2 className="text-sm font-bold uppercase tracking-wider text-text-muted">
         {t("vehicle.autoTrip.title")}
       </h2>
-      <p className="mb-3 mt-1 text-xs text-text-dim">{t("vehicle.autoTrip.subtitle")}</p>
-      <label className="flex items-center justify-between gap-4 rounded-2xl bg-surface-high px-4 py-3">
+      <p className="mb-3 mt-1 text-xs text-text-muted">{t("vehicle.autoTrip.subtitle")}</p>
+      <label className="flex items-center justify-between gap-4 rounded-lg bg-surface-high px-4 py-3">
         <div>
           <span className="block text-sm font-semibold text-text">
             {t("vehicle.autoTrip.toggleLabel")}
           </span>
-          <span className="block text-xs text-text-dim">
+          <span className="block text-xs text-text-muted">
             {t("vehicle.autoTrip.toggleHint", {
               speed: AUTO_TRIP_CONFIG.startSpeedKmh,
               hold: AUTO_TRIP_CONFIG.startHoldMs / 1000,
@@ -37,7 +37,7 @@ export function AutoTripSetting() {
           aria-checked={enabled}
           onClick={toggle}
           className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-            enabled ? "bg-primary" : "bg-surface"
+            enabled ? "bg-primary" : "bg-surface-highest"
           }`}
           aria-label={t("vehicle.autoTrip.toggleLabel")}
         >

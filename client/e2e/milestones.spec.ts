@@ -102,8 +102,8 @@ test.describe("Progressive milestones (#85)", () => {
     await section.scrollIntoViewIfNeeded();
     await expect(section).toBeVisible({ timeout: 5000 });
 
-    // Should show "Prochains objectifs" heading
-    await expect(page.getByText("Prochains objectifs")).toBeVisible();
+    // Should show "Prochains paliers" heading
+    await expect(page.getByText("Prochains paliers")).toBeVisible();
 
     // Should have 3 milestone cards
     const cards = section.locator(":scope > div");

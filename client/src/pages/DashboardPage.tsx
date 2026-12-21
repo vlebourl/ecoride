@@ -14,84 +14,36 @@ import {
   Bell,
   AlertTriangle,
 } from "lucide-react";
-import { useDashboardSummary, useProfile, useActiveAnnouncement } from "@/hooks/queries";
+import {
+  useAchievements,
+  useDashboardSummary,
+  useProfile,
+  useActiveAnnouncement,
+} from "@/hooks/queries";
 import { ChallengeCard } from "@/components/badges/ChallengeCard";
+import { NextBadgesStrip } from "@/components/badges/NextBadgesStrip";
+import { StatTile } from "@/components/stats/StatTile";
 import { BikeStatusCard } from "@/components/BikeStatusCard";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { getPendingTrips, getRejectedTrips } from "@/lib/offline-queue";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useT } from "@/i18n/provider";
-import type { TranslationKey } from "@/i18n/locales/fr";
+import { fmt, fmtMoney } from "@/lib/format-number";
+import {
+  CO2_MILESTONES,
+  KM_MILESTONES,
+  MONEY_MILESTONES,
+  getNextMilestone,
+  milestoneValueLabel,
+} from "@/lib/milestones";
 const appLogo = "/favicon.svg";
-
-interface Milestone {
-  value: number;
-  labelKey: TranslationKey;
-}
-
-// --- Milestone data ---
-// Money: subjective price comparisons (approximate French prices 2024)
-const MONEY_MILESTONES: Milestone[] = [
-  { value: 5, labelKey: "dashboard.milestones.money.coffee" },
-  { value: 15, labelKey: "dashboard.milestones.money.cinema" },
-  { value: 30, labelKey: "dashboard.milestones.money.restaurant" },
-  { value: 75, labelKey: "dashboard.milestones.money.fuelTank" },
-  { value: 150, labelKey: "dashboard.milestones.money.bikeService" },
-  { value: 300, labelKey: "dashboard.milestones.money.weekendFrance" },
-  { value: 750, labelKey: "dashboard.milestones.money.usedBike" },
-  { value: 1500, labelKey: "dashboard.milestones.money.ebike" },
-  { value: 3000, labelKey: "dashboard.milestones.money.sunVacation" },
-  { value: 5000, labelKey: "dashboard.milestones.money.yearlyTransport" },
-  { value: 10000, labelKey: "dashboard.milestones.money.savedCar" },
-];
-
-// KM: real distances (road: Google Maps, flight: great circle)
-const KM_MILESTONES: Milestone[] = [
-  { value: 10, labelKey: "dashboard.milestones.km.firstRide" },
-  { value: 100, labelKey: "dashboard.milestones.km.hundred" },
-  { value: 500, labelKey: "dashboard.milestones.km.parisLyon" },
-  { value: 1000, labelKey: "dashboard.milestones.km.parisBarcelona" },
-  { value: 2500, labelKey: "dashboard.milestones.km.parisIstanbul" },
-  { value: 3500, labelKey: "dashboard.milestones.km.tourDeFrance" },
-  { value: 6000, labelKey: "dashboard.milestones.km.parisNewYork" },
-  { value: 10000, labelKey: "dashboard.milestones.km.quarterEarth" },
-  { value: 40000, labelKey: "dashboard.milestones.km.aroundWorld" },
-];
-
-// CO2: car equivalents (ADEME: 7 L/100km × 2.31 kg/L = 0.162 kg/km)
-// Aviation: DGAC emission factors per passenger
-const CO2_MILESTONES: Milestone[] = [
-  { value: 5, labelKey: "dashboard.milestones.co2.airportTrip" },
-  { value: 20, labelKey: "dashboard.milestones.co2.parisRouen" },
-  { value: 50, labelKey: "dashboard.milestones.co2.parisRennes" },
-  { value: 75, labelKey: "dashboard.milestones.co2.parisLyonCar" },
-  { value: 150, labelKey: "dashboard.milestones.co2.flightGeneva" },
-  { value: 250, labelKey: "dashboard.milestones.co2.flightRome" },
-  { value: 500, labelKey: "dashboard.milestones.co2.flightMarrakech" },
-  { value: 1000, labelKey: "dashboard.milestones.co2.oneTonne" },
-  { value: 1500, labelKey: "dashboard.milestones.co2.flightNewYork" },
-  { value: 2500, labelKey: "dashboard.milestones.co2.flightJohannesburg" },
-  { value: 5000, labelKey: "dashboard.milestones.co2.frenchFootprint" },
-  { value: 10000, labelKey: "dashboard.milestones.co2.tenTonnes" },
-];
-
-function getNextMilestone(current: number, milestones: Milestone[]) {
-  const next = milestones.find((m) => m.value > current);
-  if (!next) {
-    const last = milestones[milestones.length - 1]!;
-    return { target: last.value, labelKey: last.labelKey, progress: 1 };
-  }
-  const prev = milestones.filter((m) => m.value <= current).pop();
-  const base = prev?.value ?? 0;
-  const progress = (current - base) / (next.value - base);
-  return { target: next.value, labelKey: next.labelKey, progress: Math.min(progress, 1) };
-}
 
 export function DashboardPage() {
   const t = useT();
   const { data: today, isPending: todayPending } = useDashboardSummary("day");
   const { data: allTime, isPending: allTimePending } = useDashboardSummary("all");
   const { data: profileData } = useProfile();
+  const { data: achievements } = useAchievements();
   const [vehiclePromptDismissed, setVehiclePromptDismissed] = useState(false);
   const [notifPromptDismissed, setNotifPromptDismissed] = useState(
     () => localStorage.getItem("ecoride:notification-prompt-dismissed") === "true",
@@ -130,35 +82,36 @@ export function DashboardPage() {
   const isPending = todayPending || allTimePending;
 
   // MUST be before any early return to respect Rules of Hooks
-  const milestones = useMemo(
-    () =>
-      allTime
-        ? [
-            {
-              key: "eur",
-              icon: <Euro size={16} className="text-primary-light" />,
-              current: allTime.totalMoneySavedEur,
-              unit: "€",
-              ...getNextMilestone(allTime.totalMoneySavedEur, MONEY_MILESTONES),
-            },
-            {
-              key: "km",
-              icon: <Route size={16} className="text-primary-light" />,
-              current: allTime.totalDistanceKm,
-              unit: "km",
-              ...getNextMilestone(allTime.totalDistanceKm, KM_MILESTONES),
-            },
-            {
-              key: "co2",
-              icon: <Leaf size={16} className="text-primary-light" />,
-              current: allTime.totalCo2SavedKg,
-              unit: "kg",
-              ...getNextMilestone(allTime.totalCo2SavedKg, CO2_MILESTONES),
-            },
-          ]
-        : [],
-    [allTime],
-  );
+  const milestones = useMemo(() => {
+    if (!allTime) return [];
+    const rows = [
+      {
+        key: "eur",
+        icon: <Euro size={16} className="text-primary-light" aria-hidden="true" />,
+        current: allTime.totalMoneySavedEur,
+        kind: "money" as const,
+        list: MONEY_MILESTONES,
+      },
+      {
+        key: "km",
+        icon: <Route size={16} className="text-primary-light" aria-hidden="true" />,
+        current: allTime.totalDistanceKm,
+        kind: "km" as const,
+        list: KM_MILESTONES,
+      },
+      {
+        key: "co2",
+        icon: <Leaf size={16} className="text-primary-light" aria-hidden="true" />,
+        current: allTime.totalCo2SavedKg,
+        kind: "kg" as const,
+        list: CO2_MILESTONES,
+      },
+    ];
+    return rows.map(({ key, icon, current, kind, list }) => {
+      const next = getNextMilestone(current, list);
+      return { key, icon, ...next, valueLabel: milestoneValueLabel(current, next, kind) };
+    });
+  }, [allTime]);
 
   if (isPending || !today || !allTime) {
     return (
@@ -285,177 +238,239 @@ export function DashboardPage() {
         </div>
       ) : (
         /* ---- Main dashboard ---- */
-        <div className="flex flex-col gap-6 px-6 pb-6">
-          {/* Quick Action CTA */}
-          <Link
-            to="/trip"
-            className="group flex items-center justify-between rounded-2xl bg-primary p-6 shadow-[0_8px_32px_rgba(46,204,113,0.25)] transition-all hover:bg-primary-light active:scale-[0.98]"
-          >
-            <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-bg/20">
-                <Bike size={28} className="text-bg" />
+        /* Landscape: ride column on the left, progression on the right (critique F28). */
+        <div className="flex flex-col gap-6 px-6 pb-6 land:grid land:grid-cols-2 land:items-start land:gap-6">
+          <div className="flex min-w-0 flex-col gap-6">
+            {/* Quick Action CTA */}
+            <Link
+              to="/trip"
+              className="group flex items-center justify-between rounded-2xl bg-primary p-6 shadow-[0_8px_32px_rgba(46,204,113,0.25)] transition-all hover:bg-primary-light active:scale-[0.98]"
+            >
+              <div className="flex items-center gap-4">
+                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-bg/20">
+                  <Bike size={28} className="text-bg" />
+                </div>
+                <div>
+                  <span className="block text-lg font-black text-bg">
+                    {t("dashboard.cta.start")}
+                  </span>
+                  <span className="block text-sm font-medium text-bg/70">
+                    {t("dashboard.cta.subtitle")}
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="block text-lg font-black text-bg">{t("dashboard.cta.start")}</span>
-                <span className="block text-sm font-medium text-bg/70">
-                  {t("dashboard.cta.subtitle")}
+              <ChevronRight
+                size={24}
+                className="text-bg/60 transition-transform group-hover:translate-x-1"
+              />
+            </Link>
+
+            {/* The bike at a glance, for riders who use a Super73 (critique F24). */}
+            {profileData?.user.super73Enabled && <BikeStatusCard />}
+
+            {/* Vehicle onboarding prompt */}
+            {!vehiclePromptDismissed &&
+              profileData?.user.consumptionL100 == null &&
+              allTime.tripCount > 0 && (
+                <div className="flex items-center gap-3 rounded-xl border border-warning/20 bg-warning/10 px-4 py-3">
+                  <Car size={18} className="shrink-0 text-warning" />
+                  <Link to="/profile" className="flex-1 text-xs font-medium text-text">
+                    {t("dashboard.vehiclePrompt.body")}
+                  </Link>
+                  <button
+                    onClick={() => setVehiclePromptDismissed(true)}
+                    aria-label={t("dashboard.vehiclePrompt.dismissAria")}
+                    className="shrink-0 rounded p-2 text-text-muted hover:text-text"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+            {/* Notification prompt */}
+            {!notifPromptDismissed && push.status === "unsubscribed" && allTime.tripCount > 0 && (
+              <div
+                data-testid="notification-prompt"
+                className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/10 px-4 py-3"
+              >
+                <Bell size={18} className="shrink-0 text-primary-light" />
+                <span className="flex-1 text-xs font-medium text-text">
+                  {t("dashboard.notifPrompt.body")}
                 </span>
-              </div>
-            </div>
-            <ChevronRight
-              size={24}
-              className="text-bg/60 transition-transform group-hover:translate-x-1"
-            />
-          </Link>
-
-          {/* The bike at a glance, for riders who use a Super73 (critique F24). */}
-          {profileData?.user.super73Enabled && <BikeStatusCard />}
-
-          {/* Weekly challenge progress */}
-          {today.challenges && (
-            <ChallengeCard period="week" progress={today.challenges.week} compact />
-          )}
-
-          {/* Vehicle onboarding prompt */}
-          {!vehiclePromptDismissed &&
-            profileData?.user.consumptionL100 == null &&
-            allTime.tripCount > 0 && (
-              <div className="flex items-center gap-3 rounded-xl border border-warning/20 bg-warning/10 px-4 py-3">
-                <Car size={18} className="shrink-0 text-warning" />
-                <Link to="/profile" className="flex-1 text-xs font-medium text-text">
-                  {t("dashboard.vehiclePrompt.body")}
-                </Link>
                 <button
-                  onClick={() => setVehiclePromptDismissed(true)}
-                  aria-label={t("dashboard.vehiclePrompt.dismissAria")}
-                  className="shrink-0 rounded p-2 text-text-muted hover:text-text"
+                  onClick={() => push.toggle()}
+                  disabled={push.busy}
+                  className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-bg"
+                >
+                  {t("dashboard.notifPrompt.enable")}
+                </button>
+                <button
+                  onClick={() => {
+                    localStorage.setItem("ecoride:notification-prompt-dismissed", "true");
+                    setNotifPromptDismissed(true);
+                  }}
+                  aria-label={t("dashboard.notifPrompt.dismissAria")}
+                  className="shrink-0 rounded p-1 text-text-muted hover:text-text"
                 >
                   <X size={14} />
                 </button>
               </div>
             )}
 
-          {/* Notification prompt */}
-          {!notifPromptDismissed && push.status === "unsubscribed" && allTime.tripCount > 0 && (
-            <div
-              data-testid="notification-prompt"
-              className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/10 px-4 py-3"
-            >
-              <Bell size={18} className="shrink-0 text-primary-light" />
-              <span className="flex-1 text-xs font-medium text-text">
-                {t("dashboard.notifPrompt.body")}
-              </span>
-              <button
-                onClick={() => push.toggle()}
-                disabled={push.busy}
-                className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-bg"
+            {/* Today's Summary — the same StatTile as Stats (critique F26). */}
+            <section aria-labelledby="dashboard-today-title" className="space-y-3">
+              <h2
+                id="dashboard-today-title"
+                className="text-xs font-bold uppercase tracking-widest text-text-muted"
               >
-                {t("dashboard.notifPrompt.enable")}
-              </button>
-              <button
-                onClick={() => {
-                  localStorage.setItem("ecoride:notification-prompt-dismissed", "true");
-                  setNotifPromptDismissed(true);
-                }}
-                aria-label={t("dashboard.notifPrompt.dismissAria")}
-                className="shrink-0 rounded p-1 text-text-muted hover:text-text"
-              >
-                <X size={14} />
-              </button>
-            </div>
-          )}
-
-          {/* Today's Summary */}
-          <section className="rounded-xl bg-surface-container p-5">
-            <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-text-muted">
-              {t("dashboard.today.title")}
-            </h3>
-            {today.tripCount > 0 ? (
-              <div className="grid grid-cols-3 gap-4 text-center">
-                <div>
-                  <div className="flex items-center justify-center gap-1">
-                    <MapPin size={14} className="text-primary-light" />
-                    <span className="text-2xl font-black text-text">{today.tripCount}</span>
-                  </div>
-                  <span className="text-xs font-bold uppercase text-text-muted">
-                    {t(
-                      today.tripCount > 1
-                        ? "dashboard.today.tripsMany"
-                        : "dashboard.today.tripsOne",
-                    )}
-                  </span>
-                </div>
-                <div>
-                  <div className="flex items-center justify-center gap-1">
-                    <Bike size={14} className="text-primary-light" />
-                    <span className="text-2xl font-black text-text">
-                      {today.totalDistanceKm.toFixed(1)}
-                    </span>
-                  </div>
-                  <span className="text-xs font-bold uppercase text-text-muted">
-                    {t("dashboard.today.kmUnit")}
-                  </span>
-                </div>
-                <div>
-                  <div className="flex items-center justify-center gap-1">
-                    <Leaf size={14} className="text-primary-light" />
-                    <span className="text-2xl font-black text-text">
-                      {today.totalCo2SavedKg.toFixed(1)}
-                    </span>
-                  </div>
-                  <span className="text-xs font-bold uppercase text-text-muted">
-                    {t("dashboard.today.co2Unit")}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <p className="text-center text-sm text-text-muted">{t("dashboard.today.empty")}</p>
-            )}
-          </section>
-
-          {/* Streak */}
-          <div className="flex items-center gap-3 rounded-xl bg-surface-container px-5 py-4">
-            <span className="text-xl">
-              {allTime.currentStreak > 0 ? "\uD83D\uDD25" : "\uD83D\uDEF4"}
-            </span>
-            <span className="text-sm font-bold text-text">
-              {allTime.currentStreak > 0
-                ? t(
-                    allTime.currentStreak > 1
-                      ? "dashboard.streak.activeMany"
-                      : "dashboard.streak.activeOne",
-                    { count: allTime.currentStreak },
-                  )
-                : t("dashboard.streak.start")}
-            </span>
-          </div>
-
-          {/* Progressive Milestones */}
-          <section className="space-y-3" data-testid="milestones">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-text-muted">
-              {t("dashboard.milestones.title")}
-            </h3>
-            {milestones.map((m) => (
-              <div key={m.key} className="rounded-xl bg-surface-container p-4">
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {m.icon}
-                    <span className="text-xs font-bold text-text-muted">{t(m.labelKey)}</span>
-                  </div>
-                  <span className="text-xs font-bold text-primary-light">
-                    {m.current < m.target
-                      ? `${m.unit === "€" ? m.current.toFixed(2) : m.unit === "km" || m.unit === "kg" ? m.current.toFixed(1) : Math.round(m.current)} / ${m.target} ${m.unit}`
-                      : `${m.target} ${m.unit}`}
-                  </span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-surface-high">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all duration-500"
-                    style={{ width: `${Math.max(m.progress * 100, 2)}%` }}
+                {t("dashboard.today.title")}
+              </h2>
+              {today.tripCount > 0 ? (
+                <div className="grid grid-cols-2 gap-3" data-testid="dashboard-today">
+                  <StatTile
+                    size="compact"
+                    label={t("dashboard.today.trips")}
+                    value={fmt(today.tripCount, 0)}
+                    icon={
+                      <MapPin
+                        size={14}
+                        className="shrink-0 text-primary-light"
+                        aria-hidden="true"
+                      />
+                    }
+                  />
+                  <StatTile
+                    size="compact"
+                    label={t("dashboard.today.distance")}
+                    value={fmt(today.totalDistanceKm, 1)}
+                    unit={t("dashboard.today.kmUnit")}
+                    icon={
+                      <Bike size={14} className="shrink-0 text-primary-light" aria-hidden="true" />
+                    }
+                  />
+                  <StatTile
+                    size="compact"
+                    label={t("dashboard.today.co2")}
+                    value={fmt(today.totalCo2SavedKg, 1)}
+                    unit="kg"
+                    icon={
+                      <Leaf size={14} className="shrink-0 text-primary-light" aria-hidden="true" />
+                    }
+                  />
+                  <StatTile
+                    size="compact"
+                    label={t("dashboard.today.money")}
+                    value={fmtMoney(today.totalMoneySavedEur)}
+                    icon={
+                      <Euro size={14} className="shrink-0 text-primary-light" aria-hidden="true" />
+                    }
                   />
                 </div>
+              ) : (
+                <p className="rounded-xl bg-surface-low p-5 text-center text-sm text-text-muted">
+                  {t("dashboard.today.empty")}
+                </p>
+              )}
+            </section>
+          </div>
+
+          {/* One « Progression » area for the challenge, the streak, the milestones
+              and the badges, each with its own name (critique F45). */}
+          <section aria-labelledby="dashboard-progress-title" className="flex flex-col gap-4">
+            <h2
+              id="dashboard-progress-title"
+              className="text-lg font-bold tracking-tight text-text"
+            >
+              {t("dashboard.progress.title")}
+            </h2>
+
+            {today.challenges && (
+              <ChallengeCard period="week" progress={today.challenges.week} compact />
+            )}
+
+            <section
+              aria-labelledby="dashboard-streak-title"
+              className="flex items-center gap-3 rounded-xl bg-surface-low px-4 py-3"
+              data-testid="dashboard-streak"
+            >
+              <span className="text-xl" aria-hidden="true">
+                {allTime.currentStreak > 0 ? "\uD83D\uDD25" : "\uD83D\uDEF4"}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3
+                  id="dashboard-streak-title"
+                  className="text-xs font-bold uppercase tracking-[0.15em] text-on-surface-variant"
+                >
+                  {t("dashboard.streak.title")}
+                </h3>
+                <p className="text-sm font-bold text-text">
+                  {allTime.currentStreak > 0
+                    ? t(
+                        allTime.currentStreak > 1
+                          ? "dashboard.streak.activeMany"
+                          : "dashboard.streak.activeOne",
+                        { count: allTime.currentStreak },
+                      )
+                    : t("dashboard.streak.start")}
+                </p>
               </div>
-            ))}
+              {allTime.longestStreak > allTime.currentStreak && (
+                <span className="shrink-0 text-xs font-medium text-text-muted">
+                  {t(
+                    allTime.longestStreak > 1
+                      ? "dashboard.streak.recordMany"
+                      : "dashboard.streak.recordOne",
+                    { count: allTime.longestStreak },
+                  )}
+                </span>
+              )}
+            </section>
+
+            {/* Milestones: the bar is current ÷ target, the same ratio as its label (critique F1). */}
+            <section
+              aria-labelledby="dashboard-milestones-title"
+              className="space-y-3 rounded-xl bg-surface-low p-4"
+            >
+              <h3
+                id="dashboard-milestones-title"
+                className="text-xs font-bold uppercase tracking-[0.15em] text-on-surface-variant"
+              >
+                {t("dashboard.milestones.title")}
+              </h3>
+              <div className="space-y-4" data-testid="milestones">
+                {milestones.map((m) => (
+                  <div key={m.key}>
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        {m.icon}
+                        <span className="truncate text-sm font-bold text-text">
+                          {t(m.labelKey)}
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-xs font-bold tabular-nums text-primary-light">
+                        {m.valueLabel}
+                      </span>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-label={t(m.labelKey)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(m.progress * 100)}
+                      aria-valuetext={m.valueLabel}
+                      className="h-2 overflow-hidden rounded-full bg-surface-highest"
+                    >
+                      <div
+                        className="h-full rounded-full bg-primary transition-all duration-500"
+                        style={{ width: `${Math.max(m.progress * 100, 2)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <NextBadgesStrip achievements={achievements ?? []} stats={allTime} />
           </section>
         </div>
       )}

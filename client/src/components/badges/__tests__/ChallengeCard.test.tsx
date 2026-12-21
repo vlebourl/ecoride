@@ -36,4 +36,21 @@ describe("ChallengeCard", () => {
     wrap(<ChallengeCard period="week" progress={progress} />);
     expect(screen.getByText(/7[.,]4/)).toBeTruthy();
   });
+
+  it("nomme chaque compteur secondaire (F17)", () => {
+    localStorage.removeItem?.("ecoride-locale");
+    wrap(<ChallengeCard period="week" progress={progress} />);
+    expect(
+      screen.getByText(
+        /6 trajets · 3 jours actifs · 7,4 kg CO₂ évités|6 trips · 3 active days · 7.4 kg CO₂ avoided/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("donne un nom accessible à la barre de progression", () => {
+    wrap(<ChallengeCard period="month" progress={progress} />);
+    expect(
+      screen.getByRole("progressbar", { name: /Défi du mois|Monthly challenge/ }),
+    ).toBeTruthy();
+  });
 });

@@ -13,7 +13,7 @@ describe("RangeAlert (#422)", () => {
       </I18nProvider>,
     );
 
-    expect(screen.getByRole("alert").textContent).toContain("Autonomie 4 km pour 6.3 km restants");
+    expect(screen.getByRole("alert").textContent).toContain("Autonomie 4 km pour 6,3 km restants");
     fireEvent.click(screen.getByRole("button", { name: "Passer en eco" }));
     expect(onSwitchToEco).toHaveBeenCalledTimes(1);
   });

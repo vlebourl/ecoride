@@ -185,3 +185,63 @@ describe("Super73ModeButton mode change feedback", () => {
     expect(vibrate).toHaveBeenCalledWith(40);
   });
 });
+
+describe("Super73ModeButton full (Mon vélo)", () => {
+  const setMode = vi.fn();
+
+  beforeEach(() => {
+    vi.spyOn(navigator, "language", "get").mockReturnValue("fr-FR");
+    setMode.mockReset();
+    useSuper73Mock.mockReturnValue({
+      status: "connected",
+      bikeState: { mode: "eco", assist: 4, light: false, region: "eu" },
+      error: null,
+      tripModeSelection: "eco",
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      setMode,
+      setAssist: vi.fn(),
+      setLight: vi.fn(),
+      toggleMode: vi.fn(),
+      cycleTripModeSelection: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("marks the active mode with the shared mode fill (critique F9)", () => {
+    renderWithI18n(<Super73ModeButton enabled />);
+    const epac = screen.getByRole("button", { name: "EPAC", pressed: true });
+    expect(epac.className).toContain("bg-primary");
+  });
+
+  it("applies road modes in one tap", () => {
+    renderWithI18n(<Super73ModeButton enabled />);
+    fireEvent.click(screen.getByRole("button", { name: "Sport" }));
+    expect(setMode).toHaveBeenCalledWith("sport");
+  });
+
+  it("asks before switching to Off-Road, with the road-legal warning (critique F8)", () => {
+    renderWithI18n(<Super73ModeButton enabled />);
+    fireEvent.click(screen.getByRole("button", { name: "Off-Road" }));
+
+    expect(setMode).not.toHaveBeenCalled();
+    const warning = screen.getByRole("alertdialog", { name: "Non homologué sur route publique" });
+    expect(warning).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Annuler" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Passer en Off-Road" }));
+    expect(setMode).toHaveBeenCalledWith("race");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("cancelling the Off-Road warning leaves the mode alone", () => {
+    renderWithI18n(<Super73ModeButton enabled />);
+    fireEvent.click(screen.getByRole("button", { name: "Off-Road" }));
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(setMode).not.toHaveBeenCalled();
+  });
+});

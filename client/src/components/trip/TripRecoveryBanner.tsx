@@ -1,6 +1,7 @@
 import { RotateCcw, X } from "lucide-react";
 import type { TrackingBackup } from "@/hooks/useGpsTracking";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 export interface TripRecoveryBannerProps {
   backup: TrackingBackup;
@@ -22,7 +23,7 @@ export function TripRecoveryBanner({
       <div className="flex-1">
         <span className="text-sm font-medium text-primary-light">
           {t("trip.recovery.message", {
-            distance: backup.distanceKm.toFixed(1),
+            distance: fmt(backup.distanceKm, 1),
             duration: formatTime(backup.durationSec),
           })}
         </span>

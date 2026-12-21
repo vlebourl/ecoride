@@ -28,7 +28,8 @@ export function PageHeader({ title, subtitle, titleHidden, back, center, right }
     <>
       <header
         role="banner"
-        className={`sticky top-0 z-40 flex items-center justify-between gap-3 bg-bg/80 py-4 backdrop-blur-xl land:py-2 ${center ? "px-4" : "px-6"}`}
+        // Opaque, not bg-bg/80 + blur: scrolled content must not show through (F46).
+        className={`sticky top-0 z-40 flex items-center justify-between gap-3 bg-bg py-4 land:py-2 ${center ? "px-4" : "px-6"}`}
       >
         {/* min-w-0 makes this the row's pressure valve: with the Super73 connected
             the centre slot and the GPS badge are what the rider needs, so the

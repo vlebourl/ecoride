@@ -46,6 +46,8 @@ import { MODE_FILL_CLASS, MODE_LABELS } from "@/lib/super73-labels";
 import { useRideBikeReading } from "@/hooks/useRideBikeReading";
 import { useAutoTripHandlers } from "@/hooks/useAutoTrip";
 import { endSessionAtLastMovement, isAutoTripWorthSaving, type AutoTripEnd } from "@/lib/auto-trip";
+import { canSaveTrip } from "@/lib/trip-thresholds";
+import { tripLayout } from "@/lib/trip-layout";
 
 type TripState = "idle" | "tracking" | "stopped" | "manual";
 
@@ -72,6 +74,9 @@ function extractApiErrorMessage(error: ApiError): string | null {
     return body.startsWith("{") ? null : body;
   }
 }
+
+// Swipe is ignored under data-no-swipe; data-ride-lock stops it app-wide.
+const RIDE_LOCK_ATTRS = { "data-no-swipe": "", "data-ride-lock": "" };
 
 export function TripPage() {
   const t = useT();
@@ -415,7 +420,7 @@ export function TripPage() {
       setOutcome({
         kind: "tooShort",
         distanceKm: session.distanceKm,
-        canSaveAnyway: session.distanceKm >= 0.01,
+        canSaveAnyway: canSaveTrip(session.distanceKm),
       });
     },
     [uiState, gps, finishTrip, discardTrip],
@@ -452,8 +457,14 @@ export function TripPage() {
     setIsTrackingMapFollowing(true);
   }, []);
 
+  const layout = tripLayout(uiState, gps.state.isTracking, profileData?.user?.super73Enabled);
+
   return (
     <div
+      // A ride in progress (running or paused): a sideways swipe must not leave
+      // the trip screen; useSwipeNavigation ignores touches under data-no-swipe
+      // (critique F38).
+      {...(layout.lockSwipe && RIDE_LOCK_ATTRS)}
       className="relative flex h-[calc(100dvh_-_4rem_-_env(safe-area-inset-top,0px)_-_env(safe-area-inset-bottom,0px))] flex-col overflow-hidden land:h-[calc(100dvh_-_env(safe-area-inset-top,0px)_-_env(safe-area-inset-bottom,0px))]"
       data-testid="trip-page-root"
     >
@@ -461,26 +472,23 @@ export function TripPage() {
         title={t("trip.header.title")}
         titleHidden
         center={
-          s73Connected ? (
+          s73Connected && uiState !== "tracking" ? (
             <div className="flex items-center gap-2">
-              {/* While riding, battery and range live in the dashboard's big tile. */}
-              {uiState !== "tracking" && (
-                <Link
-                  to="/vehicle"
-                  aria-label={t("bikeCard.openVehicleAria")}
-                  className="rounded-lg active:scale-95"
-                >
-                  <BatteryIndicator
-                    percent={ble.batteryPercent}
-                    rangeKm={learnedRangeKm ?? ble.rangeKm}
-                    learned={learnedRangeKm !== null}
-                  />
-                </Link>
-              )}
-              {/* While riding, the lights move to big buttons beside the map. */}
-              <div className={`flex items-center gap-2 ${uiState === "tracking" ? "hidden" : ""}`}>
-                <HeadlightIndicator />
-              </div>
+              {/* While riding, battery and range live in the dashboard's big tile.
+                  The lights moved out of the header: before a ride they sit with
+                  the actions, labelled (F39); while riding, big buttons by the map. */}
+              <Link
+                to="/vehicle"
+                aria-label={t("bikeCard.openVehicleAria")}
+                data-testid="header-battery-link"
+                className={layout.headerBatteryClass}
+              >
+                <BatteryIndicator
+                  percent={ble.batteryPercent}
+                  rangeKm={learnedRangeKm ?? ble.rangeKm}
+                  learned={learnedRangeKm !== null}
+                />
+              </Link>
             </div>
           ) : undefined
         }
@@ -545,9 +553,7 @@ export function TripPage() {
         >
           {/* Sideways phone before a ride: the bike's state fills the empty
               space above the actions (critique F19). */}
-          {uiState === "idle" && profileData?.user?.super73Enabled && (
-            <BikeStatusCard className="mx-6 mt-3 hidden land:block" />
-          )}
+          {layout.bikeCardShown && <BikeStatusCard className="mx-6 mt-3 hidden land:block" />}
 
           {/* === TRACKING MODE: dashboard first, map below === */}
           {uiState === "tracking" && (
@@ -666,10 +672,7 @@ export function TripPage() {
 
         {/* === IDLE / STOPPED / MANUAL: full map === */}
         {uiState !== "tracking" && (
-          <div
-            className="relative min-h-0 flex-1 land:col-start-1 land:row-span-2 land:row-start-1"
-            data-testid="idle-map"
-          >
+          <div className={layout.idleMapClass} data-testid="idle-map">
             <TripMapCanvas
               mapRef={idleMapRef}
               initialViewState={{
@@ -701,10 +704,7 @@ export function TripPage() {
           </div>
         )}
 
-        <div
-          className="contents land:col-start-3 land:row-start-2 land:flex land:max-h-[calc(100dvh_-_4rem)] land:flex-col land:justify-end-safe land:overflow-y-auto"
-          data-testid="trip-panel-bottom"
-        >
+        <div className={layout.bottomPanelClass} data-testid="trip-panel-bottom">
           {/* Stopped summary */}
           {uiState === "stopped" && (
             <StoppedSummary
@@ -767,6 +767,7 @@ export function TripPage() {
               destinationLoading={navigation.isLoading}
               onStart={startTracking}
               super73Enabled={profileData?.user?.super73Enabled}
+              showLights={s73Connected}
               onOpenDestinationSearch={() => setShowDestinationSearch(true)}
               onClearDestination={() => navigation.clearRoute()}
               onOpenManual={() => {
@@ -790,7 +791,8 @@ export function TripPage() {
                   onStop={handleStopFromInterrupt}
                   onAbandon={discardTrip}
                   onClose={handleResumeFromInterrupt}
-                  canStop={distance >= 0.01}
+                  canStop={canSaveTrip(distance)}
+                  distanceKm={distance}
                 />
               )}
             </>

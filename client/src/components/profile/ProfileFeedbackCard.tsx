@@ -33,7 +33,7 @@ export function ProfileFeedbackCard({
   const t = useT();
 
   return (
-    <div className="overflow-hidden rounded-lg bg-surface-low">
+    <div className="overflow-hidden rounded-xl bg-surface-low">
       <button
         onClick={onToggle}
         className="flex w-full items-center justify-between p-4 transition-colors hover:bg-surface-high"
@@ -43,9 +43,9 @@ export function ProfileFeedbackCard({
           <span className="text-sm font-medium">{t("profile.feedback.title")}</span>
         </div>
         {open ? (
-          <ChevronDown size={18} className="text-text-dim" />
+          <ChevronDown size={18} className="text-text-muted" />
         ) : (
-          <ChevronRight size={18} className="text-text-dim" />
+          <ChevronRight size={18} className="text-text-muted" />
         )}
       </button>
       {open && (
@@ -83,7 +83,7 @@ export function ProfileFeedbackCard({
                 required
                 minLength={3}
                 maxLength={200}
-                className="w-full rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-dim focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="w-full rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
               <textarea
                 value={feedbackDescription}
@@ -93,7 +93,7 @@ export function ProfileFeedbackCard({
                 minLength={10}
                 maxLength={2000}
                 rows={4}
-                className="w-full resize-none rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-dim focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="w-full resize-none rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
               <button
                 type="submit"

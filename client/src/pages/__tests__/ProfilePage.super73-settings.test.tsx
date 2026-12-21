@@ -130,18 +130,18 @@ describe("ProfilePage Super73 settings", () => {
     expect(screen.queryByRole("button", { name: /Réglages par défaut du vélo/i })).toBeNull();
   });
 
-  it("shows Vélo connecté toggle when super73 is enabled", () => {
+  it("shows the Mon vélo (Super73) row when super73 is enabled", () => {
     renderProfile();
 
-    expect(screen.getByText("Vélo connecté (Super73)")).toBeTruthy();
+    expect(screen.getByText("Mon vélo (Super73)")).toBeTruthy();
     expect(screen.getByText("Activé")).toBeTruthy();
   });
 
-  it("hides Vélo connecté settings when super73 access is disabled", () => {
+  it("hides the Mon vélo (Super73) row when super73 access is disabled", () => {
     mockUser.super73Enabled = false;
 
     renderProfile();
 
-    expect(screen.queryByText("Vélo connecté (Super73)")).toBeNull();
+    expect(screen.queryByText("Mon vélo (Super73)")).toBeNull();
   });
 });

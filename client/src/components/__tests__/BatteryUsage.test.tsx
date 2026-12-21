@@ -36,7 +36,7 @@ describe("TripBatteryUsage", () => {
     save("2026-11-15T08:00:00.000Z", 57, 51, 5.2);
     wrap(<TripBatteryUsage startedAt="2026-11-15T08:00:00.000Z" />);
     expect(screen.getByText("Autonomie affichée : 57 → 51 km (−6 km, ≈ −10 %)")).toBeTruthy();
-    expect(screen.getByText("1.15 km d'autonomie par km parcouru, mesuré sur 5.2 km")).toBeTruthy();
+    expect(screen.getByText("1,15 km d'autonomie par km parcouru, mesuré sur 5,2 km")).toBeTruthy();
     // Labelled as the bike's estimate, not as a measured charge.
     expect(screen.getByText("Batterie · estimation du vélo")).toBeTruthy();
   });

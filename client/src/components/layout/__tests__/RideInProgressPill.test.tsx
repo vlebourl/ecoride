@@ -35,7 +35,7 @@ describe("RideInProgressPill", () => {
     const pill = screen.getByTestId("ride-in-progress");
     expect(pill.getAttribute("href")).toBe("/trip");
     expect(pill.textContent).toContain("Trajet en cours");
-    expect(pill.textContent).toContain("3.2 km");
+    expect(pill.textContent).toContain("3,2 km");
   });
 
   it("stays off the trip screen itself", () => {

@@ -456,7 +456,7 @@ export function TripPage() {
           Sideways phone (`land:`): the map fills the left column at full height
           and both panels stack in a right column, dashboard on top and actions
           at the bottom, so a handlebar-mounted phone keeps a usable map. */}
-      <div className="flex min-h-0 flex-1 flex-col land:grid land:grid-cols-[minmax(0,1fr)_minmax(19rem,42%)] land:grid-rows-[auto_minmax(0,1fr)]">
+      <div className="flex min-h-0 flex-1 flex-col land:grid land:grid-cols-[minmax(0,1fr)_minmax(19rem,42%)] land:grid-rows-[minmax(0,1fr)_auto]">
         <div
           className="contents land:col-start-2 land:row-start-1 land:block land:min-h-0 land:overflow-y-auto"
           data-testid="trip-panel-top"
@@ -596,7 +596,7 @@ export function TripPage() {
         )}
 
         <div
-          className="contents land:col-start-2 land:row-start-2 land:flex land:min-h-0 land:flex-col land:justify-end-safe land:overflow-y-auto"
+          className="contents land:col-start-2 land:row-start-2 land:flex land:max-h-[calc(100dvh_-_4rem)] land:flex-col land:justify-end-safe land:overflow-y-auto"
           data-testid="trip-panel-bottom"
         >
           {/* Stopped summary */}

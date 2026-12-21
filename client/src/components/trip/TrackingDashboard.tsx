@@ -31,7 +31,10 @@ export function TrackingDashboard({
       {/* Speed hero centered between edge-pinned gauges. A 3-column grid keeps the
           speed centered even when only one gauge is present (e.g. US mode shows no
           classe): the empty slot still holds its column. */}
-      <div className="grid grid-cols-3 items-center px-4 pt-2 pb-6" data-testid="tracking-hero">
+      <div
+        className="grid grid-cols-3 items-center px-4 pt-2 pb-6 land:pt-1 land:pb-2"
+        data-testid="tracking-hero"
+      >
         <div className="justify-self-start" data-testid="hero-gauge-left">
           {assistLevel != null && (
             <LevelStack
@@ -52,7 +55,7 @@ export function TrackingDashboard({
               {t("trip.dashboard.pausedLabel")}
             </span>
           ) : (
-            <span className="text-7xl font-black tracking-tighter text-text">
+            <span className="text-7xl font-black tracking-tighter text-text land:text-6xl">
               {speedKmh != null ? speedKmh.toFixed(0) : "—"}
             </span>
           )}
@@ -74,7 +77,7 @@ export function TrackingDashboard({
       </div>
 
       {/* Distance / CO₂ / Temps — row */}
-      <div className="grid grid-cols-3 gap-3 px-6 pb-4">
+      <div className="grid grid-cols-3 gap-3 px-6 pb-4 land:pb-2">
         <div className="rounded-xl bg-surface-low/80 p-3 text-center backdrop-blur-2xl">
           <span className="block text-2xl font-extrabold tracking-tighter text-text">
             {distance.toFixed(1)}

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { stubConnectedSuper73 } from "./fixtures/super73";
 
 // Landscape mode for a phone held sideways (Pixel 9: 915×412 CSS px).
 // The `land:` variant (app.css) applies when the viewport is landscape AND at
@@ -88,6 +89,33 @@ test.describe("phone held sideways", () => {
     expect(interrupt.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width);
     expect(interrupt.y).toBeGreaterThan(heroBox.y);
     expect(interrupt.y + interrupt.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
+  });
+});
+
+test.describe("phone held sideways, Super73 connected", () => {
+  test.use({ viewport: PIXEL_9_LANDSCAPE, hasTouch: true, isMobile: true });
+
+  // Regression: with the bike connected, the assist/class gauges made the
+  // dashboard tall enough to push Interrompre and the mode button 13px below
+  // the screen, inside a column that scrolled with no visible cue.
+  test("tracking keeps Interrompre and the mode button fully on screen", async ({ page }) => {
+    await page.unrouteAll();
+    await stubConnectedSuper73(page);
+    await page.goto("/trip", { waitUntil: "load" });
+    await expect(page.getByTestId("headlight-indicator")).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: /démarrer/i }).click();
+    await expect(page.getByTestId("hero-gauge-left").getByRole("img")).toBeVisible({
+      timeout: 5000,
+    });
+
+    for (const control of [
+      page.getByRole("button", { name: /interrompre/i }),
+      page.getByRole("button", { name: /^mode /i }),
+    ]) {
+      const box = (await control.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
+      expect(box.x + box.width).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.width);
+    }
   });
 });
 

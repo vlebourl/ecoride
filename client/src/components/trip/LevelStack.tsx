@@ -24,7 +24,7 @@ export function LevelStack({ level, activeColor, label, ariaLabel }: LevelStackP
               key={n}
               data-filled={filled}
               aria-hidden
-              className={`flex h-7 w-9 items-center justify-center rounded-md text-xs font-bold ${
+              className={`flex h-7 w-9 land:h-5 items-center justify-center rounded-md text-xs font-bold ${
                 filled ? `${activeColor} text-white` : "bg-surface-low/80 text-text-dim"
               }`}
             >

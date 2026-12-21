@@ -187,7 +187,7 @@ function ModeGauge({
       <span aria-hidden className={`h-1.5 w-full ${fillClass}`} data-testid="mode-gauge-strip" />
       <span
         aria-hidden
-        className={`px-3 pt-1.5 font-black leading-tight tracking-tight text-text ${
+        className={`whitespace-nowrap px-2.5 pt-1.5 font-black leading-tight tracking-tight text-text ${
           large ? "text-xl" : "text-lg"
         }`}
       >

@@ -31,7 +31,7 @@ export function BottomNav() {
             key={to}
             to={to}
             aria-current={isActive ? "page" : undefined}
-            className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1 transition-all land:w-full duration-150 active:scale-90 ${
+            className={`flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 transition-all land:w-full land:flex-none duration-150 active:scale-90 ${
               isActive
                 ? "rounded-xl bg-primary/10 px-2 py-1 text-primary-light land:px-1"
                 : "text-text-muted hover:text-text"
@@ -47,7 +47,7 @@ export function BottomNav() {
             </span>
             {/* Sentence case, no tracking: « Communauté » fits at 11 px beside
                 the four other tabs on a 412 px phone and in the 80 px landscape rail (F19). */}
-            <span className="max-w-[76px] truncate text-center text-[11px] font-bold sm:max-w-none sm:text-xs land:max-w-[72px] land:text-[11px]">
+            <span className="max-w-full truncate text-center text-[11px] font-bold sm:max-w-none sm:text-xs land:max-w-[72px] land:text-[11px]">
               {t(labelKey)}
             </span>
           </Link>

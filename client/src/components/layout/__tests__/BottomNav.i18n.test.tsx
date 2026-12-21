@@ -42,7 +42,7 @@ describe("BottomNav i18n", () => {
     expect(screen.getByRole("navigation", { name: "Navigation principale" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Accueil/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Trajet/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Communauté" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Commu" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Profil/ })).toBeTruthy();
   });
 

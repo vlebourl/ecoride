@@ -437,7 +437,7 @@ export const fr = {
   "stats.tripLabel.evening": "Trajet du soir",
   "stats.tripLabel.prefix": "Trajet ",
 
-  "leaderboard.header.title": "Commu",
+  "leaderboard.header.title": "Communauté",
   "leaderboard.loadingAria": "Chargement",
   "leaderboard.period.week": "Semaine",
   "leaderboard.period.month": "Mois",
@@ -735,7 +735,7 @@ export const fr = {
   "shared.nav.home": "Accueil",
   "shared.nav.trip": "Trajet",
   "shared.nav.stats": "Stats",
-  "shared.nav.leaderboard": "Communauté",
+  "shared.nav.leaderboard": "Commu",
   "shared.nav.profile": "Profil",
   "shared.pageHeader.back": "Retour",
 

@@ -58,7 +58,7 @@ describe("LeaderboardPage i18n", () => {
       </I18nProvider>,
     );
 
-    expect(screen.getByRole("heading", { name: "Commu" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Communauté" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Semaine" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mois" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tout" })).toBeTruthy();

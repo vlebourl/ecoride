@@ -167,7 +167,7 @@ describe("TripPage interrupt finish flow", () => {
     const card = await screen.findByTestId("trip-outcome");
     expect(card.dataset.kind).toBe("saved");
     expect(card.textContent).toContain("Trajet enregistré");
-    expect(card.textContent).toContain("0.15");
+    expect(card.textContent).toContain("0,15");
     expect(screen.getByTestId("trip-outcome-badge").textContent).toContain("Premier trajet");
   });
 });

@@ -5,6 +5,7 @@ import { BatteryIcon } from "./BatteryIndicator";
 import { BATTERY_TEXT_CLASS, batteryTone } from "@/lib/battery-tone";
 
 import type { TrackingBikeReading } from "@/hooks/useRideBikeReading";
+import { fmt } from "@/lib/format-number";
 
 export interface TrackingDashboardProps {
   isPaused: boolean;
@@ -81,7 +82,7 @@ export function TrackingDashboard({
               bike ? "text-8xl" : "text-7xl land:text-6xl"
             } ${isPaused ? "text-text-dim" : "text-text"}`}
           >
-            {speedKmh != null ? speedKmh.toFixed(0) : "—"}
+            {speedKmh != null ? fmt(speedKmh, 0) : "—"}
           </span>
           <span className="text-sm font-bold uppercase tracking-widest text-text-muted">
             {t("trip.dashboard.speedUnit")}
@@ -132,19 +133,19 @@ export function TrackingDashboard({
           <BatteryTile bike={bike} />
         ) : (
           <div className={TILE}>
-            <span className={`${TILE_VALUE} text-text tabular-nums`}>{distance.toFixed(1)}</span>
+            <span className={`${TILE_VALUE} text-text tabular-nums`}>{fmt(distance, 1)}</span>
             <span className={TILE_LABEL}>{t("trip.dashboard.km")}</span>
           </div>
         )}
         {bike ? (
           <div className={TILE}>
-            <span className={`${TILE_VALUE} text-text tabular-nums`}>{distance.toFixed(1)}</span>
+            <span className={`${TILE_VALUE} text-text tabular-nums`}>{fmt(distance, 1)}</span>
             <span className={TILE_LABEL}>{t("trip.dashboard.km")}</span>
           </div>
         ) : (
           <div className={TILE}>
             <span className={`${TILE_VALUE} text-primary-light tabular-nums`}>
-              {co2Saved.toFixed(1)}
+              {fmt(co2Saved, 1)}
             </span>
             <span className={TILE_LABEL}>{t("trip.dashboard.co2Unit")}</span>
           </div>
@@ -182,7 +183,7 @@ function BatteryTile({ bike }: { bike: TrackingBikeReading }) {
           <>
             <Triangle size={9} aria-hidden />
             {bike.rangeLearned && "≈"}
-            {bike.rangeKm.toFixed(0)} {t("trip.dashboard.km")}
+            {fmt(bike.rangeKm, 0)} {t("trip.dashboard.km")}
           </>
         ) : (
           t("trip.dashboard.battery")

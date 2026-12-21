@@ -7,6 +7,7 @@ import { TripBatteryUsage } from "@/components/BatteryUsage";
 import { formatLongDateTime } from "@/lib/format-utils";
 import { tripLabelKey } from "@/lib/trip-utils";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 type StatsTripDetailSheetProps = {
   selectedTrip: Trip | null;
@@ -89,19 +90,17 @@ export function StatsTripDetailSheet({
         <div className="mb-6 grid grid-cols-3 gap-4 text-center">
           <div>
             <p className="text-xl font-bold text-primary-light">
-              {Number(displayTrip.distanceKm).toFixed(1)}
+              {fmt(Number(displayTrip.distanceKm), 1)}
             </p>
             <p className="text-xs font-bold uppercase text-text-muted">{t("stats.detail.km")}</p>
           </div>
           <div>
-            <p className="text-xl font-bold text-primary-light">
-              {displayTrip.co2SavedKg.toFixed(1)}
-            </p>
+            <p className="text-xl font-bold text-primary-light">{fmt(displayTrip.co2SavedKg, 1)}</p>
             <p className="text-xs font-bold uppercase text-text-muted">{t("stats.detail.co2")}</p>
           </div>
           <div>
             <p className="text-xl font-bold text-primary-light">
-              {displayTrip.moneySavedEur.toFixed(2)}
+              {fmt(displayTrip.moneySavedEur, 2)}
             </p>
             <p className="text-xs font-bold uppercase text-text-muted">{t("stats.detail.eur")}</p>
           </div>

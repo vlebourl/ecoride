@@ -1,5 +1,6 @@
 import type { ChallengeProgressDto } from "@ecoride/shared/types";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 interface ChallengeCardProps {
   period: "week" | "month";
@@ -28,12 +29,12 @@ export function ChallengeCard({ period, progress, compact = false }: ChallengeCa
       </div>
 
       <p className="text-sm font-bold">
-        {Math.round(progress.distanceKm)} / {progress.goalKm} km
+        {fmt(progress.distanceKm, 0)} / {progress.goalKm} km
       </p>
 
       {!compact && (
         <p className="text-xs text-text-muted">
-          {progress.tripCount} · {progress.activeDays} · {progress.co2Kg.toFixed(1)} kg CO₂
+          {progress.tripCount} · {progress.activeDays} · {fmt(progress.co2Kg, 1)} kg CO₂
         </p>
       )}
     </section>

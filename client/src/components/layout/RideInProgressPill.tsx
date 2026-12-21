@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router";
 import { useAppGpsTracking } from "@/hooks/useGpsTracking";
 import { formatTime } from "@/lib/format-utils";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 /**
  * A ride keeps recording when the rider looks at another tab. This pill says so
@@ -27,7 +28,7 @@ export function RideInProgressPill() {
       />
       {t("ride.inProgress")}
       <span className="text-text-muted tabular-nums">
-        {state.distanceKm.toFixed(1)} km · {formatTime(state.durationSec)}
+        {fmt(state.distanceKm, 1)} km · {formatTime(state.durationSec)}
       </span>
     </Link>
   );

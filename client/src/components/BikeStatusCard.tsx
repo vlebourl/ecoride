@@ -7,6 +7,7 @@ import { BATTERY_TEXT_CLASS, batteryTone } from "@/lib/battery-tone";
 import { MODE_LABELS } from "@/lib/super73-labels";
 import { BatteryIcon } from "@/components/trip/BatteryIndicator";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 /**
  * The Super73 at a glance, wherever the rider lands before a trip: Home and the
@@ -47,7 +48,7 @@ export function BikeStatusCard({ className = "" }: { className?: string }) {
               <span className="flex items-center gap-1 text-xs font-bold text-text-muted">
                 <Triangle size={9} aria-hidden />
                 {learnedKm != null && "≈ "}
-                {rangeKm.toFixed(0)} {t("trip.dashboard.km")}
+                {fmt(rangeKm, 0)} {t("trip.dashboard.km")}
               </span>
             )}
           </div>

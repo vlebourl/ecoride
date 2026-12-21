@@ -2,6 +2,7 @@ import { Bike } from "lucide-react";
 import type { AdminStatsTrip } from "@/hooks/queries";
 import { formatDate, formatDuration } from "@/lib/format-utils";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 type AdminRecentTripsSectionProps = {
   trips: AdminStatsTrip[];
@@ -40,7 +41,7 @@ export function AdminRecentTripsSection({
                 <div className="flex items-baseline gap-2">
                   <span className="truncate text-sm font-bold text-text">{trip.userName}</span>
                   <span className="shrink-0 text-xs text-text-dim">
-                    {trip.distanceKm.toFixed(1)} {t("admin.recentTrips.kmUnit")}
+                    {fmt(trip.distanceKm, 1)} {t("admin.recentTrips.kmUnit")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-text-muted">
@@ -49,7 +50,7 @@ export function AdminRecentTripsSection({
                   <span>{formatDuration(trip.durationSec)}</span>
                   <span>-</span>
                   <span>
-                    {trip.co2SavedKg.toFixed(1)} {t("admin.recentTrips.co2Unit")}
+                    {fmt(trip.co2SavedKg, 1)} {t("admin.recentTrips.co2Unit")}
                   </span>
                 </div>
               </div>

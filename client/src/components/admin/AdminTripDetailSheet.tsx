@@ -6,6 +6,7 @@ import { TripMiniMap } from "@/components/TripMiniMap";
 import { formatLongDate } from "@/lib/format-utils";
 import { tripLabelKey } from "@/lib/trip-utils";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 type AdminTripDetailSheetProps = {
   selectedTrip: AdminStatsTrip | null;
@@ -72,7 +73,7 @@ export function AdminTripDetailSheet({
             <div className="grid grid-cols-3 gap-4 text-center">
               <div>
                 <p className="text-xl font-bold text-primary-light">
-                  {Number(tripDetail.distanceKm).toFixed(1)}
+                  {fmt(Number(tripDetail.distanceKm), 1)}
                 </p>
                 <p className="text-xs font-bold uppercase text-text-muted">
                   {t("stats.detail.km")}
@@ -80,7 +81,7 @@ export function AdminTripDetailSheet({
               </div>
               <div>
                 <p className="text-xl font-bold text-primary-light">
-                  {tripDetail.co2SavedKg.toFixed(1)}
+                  {fmt(tripDetail.co2SavedKg, 1)}
                 </p>
                 <p className="text-xs font-bold uppercase text-text-muted">
                   {t("stats.detail.co2")}
@@ -88,7 +89,7 @@ export function AdminTripDetailSheet({
               </div>
               <div>
                 <p className="text-xl font-bold text-primary-light">
-                  {tripDetail.moneySavedEur.toFixed(2)}
+                  {fmt(tripDetail.moneySavedEur, 2)}
                 </p>
                 <p className="text-xs font-bold uppercase text-text-muted">
                   {t("stats.detail.eur")}

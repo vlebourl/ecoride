@@ -9,6 +9,7 @@ import {
 } from "recharts";
 import { useT } from "@/i18n/provider";
 import type { Metric, Period, StatsChartDatum } from "./chartData";
+import { fmt } from "@/lib/format-number";
 
 type StatsTrendSectionProps = {
   period: Period;
@@ -99,7 +100,7 @@ export function StatsTrendSection({
                     : ` ${t("stats.chart.unit.eur")}`
               }
               tickFormatter={(value) =>
-                metric === "eur" ? Number(value).toFixed(0) : Number(value).toFixed(1)
+                metric === "eur" ? fmt(Number(value), 0) : fmt(Number(value), 1)
               }
             />
             <Tooltip
@@ -112,7 +113,7 @@ export function StatsTrendSection({
               labelStyle={{ color: "#8a9ba8", fontWeight: 600 }}
               itemStyle={{ color: "#2ecc71" }}
               formatter={(value) => [
-                `${Number(value).toFixed(metric === "eur" ? 2 : 1)} ${
+                `${fmt(Number(value), metric === "eur" ? 2 : 1)} ${
                   metric === "km"
                     ? t("stats.chart.unit.km")
                     : metric === "co2"

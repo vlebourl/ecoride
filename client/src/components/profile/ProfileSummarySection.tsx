@@ -1,5 +1,6 @@
 import { Droplets } from "lucide-react";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 interface ProfileSummarySectionProps {
   user: {
@@ -61,7 +62,7 @@ export function ProfileSummarySection({
           </p>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-5xl font-extrabold tracking-tighter text-text">
-              {stats.totalCo2SavedKg.toFixed(1)}
+              {fmt(stats.totalCo2SavedKg, 1)}
             </span>
             <span className="text-xl font-bold uppercase text-text-dim">
               {t("profile.stats.kgUnit")}
@@ -73,9 +74,7 @@ export function ProfileSummarySection({
             {t("profile.stats.distance")}
           </p>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="text-3xl font-bold text-text">
-              {Math.round(stats.totalDistanceKm)}
-            </span>
+            <span className="text-3xl font-bold text-text">{fmt(stats.totalDistanceKm, 0)}</span>
             <span className="text-xs font-bold uppercase tracking-widest text-text-dim">
               {t("profile.stats.kmUnit")}
             </span>
@@ -94,7 +93,7 @@ export function ProfileSummarySection({
             {t("profile.stats.fuel")}
           </p>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="text-3xl font-bold text-text">{stats.totalFuelSavedL.toFixed(1)}</span>
+            <span className="text-3xl font-bold text-text">{fmt(stats.totalFuelSavedL, 1)}</span>
             <span className="text-xs font-bold uppercase tracking-widest text-text-dim">
               {t("profile.stats.litersUnit")}
             </span>
@@ -105,9 +104,7 @@ export function ProfileSummarySection({
             {t("profile.stats.saved")}
           </p>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="text-3xl font-bold text-text">
-              {stats.totalMoneySavedEur.toFixed(2)}
-            </span>
+            <span className="text-3xl font-bold text-text">{fmt(stats.totalMoneySavedEur, 2)}</span>
             <span className="text-xs font-bold uppercase tracking-widest text-text-dim">
               {t("profile.stats.eurUnit")}
             </span>
@@ -128,7 +125,7 @@ export function ProfileSummarySection({
           <div className="flex-1">
             <div className="flex items-baseline gap-1.5">
               <span className="text-lg font-bold text-text">
-                {fuelPrice.priceEur.toFixed(2)} &euro;/L
+                {fmt(fuelPrice.priceEur, 2)} &euro;/L
               </span>
               <span className="text-xs font-bold uppercase tracking-widest text-text-dim">
                 {fuelPrice.fuelType.toUpperCase()}

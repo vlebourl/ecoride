@@ -3,6 +3,7 @@ import { Check, Clock, Database, Rocket } from "lucide-react";
 import type { AdminHealthData } from "@/hooks/queries";
 import { formatUptime } from "@/lib/format-utils";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 type AdminSystemSectionProps = {
   health: AdminHealthData | undefined;
@@ -98,7 +99,7 @@ export function AdminSystemSection({
               {t("admin.system.dbSize")}
             </span>
             <span className="text-sm font-bold text-text">
-              {health.dbSizeMb.toFixed(1)} {t("admin.system.dbSizeUnit")}
+              {fmt(health.dbSizeMb, 1)} {t("admin.system.dbSizeUnit")}
             </span>
           </div>
         </div>

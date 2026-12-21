@@ -1,5 +1,6 @@
 import { useT } from "@/i18n/provider";
 import type { TranslationKey } from "@/i18n/locales/fr";
+import { fmt } from "@/lib/format-number";
 
 export interface GpsStatusBadgeProps {
   uiState: string;
@@ -86,7 +87,7 @@ export function GpsStatusBadge({
       <GpsMark look={look} />
       <span className="text-xs font-bold text-text-muted">
         {label}
-        {showAccuracy && ` · ${Math.round(accuracy)}m`}
+        {showAccuracy && ` · ${fmt(accuracy, 0)}m`}
       </span>
     </div>
   );

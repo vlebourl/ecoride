@@ -1,5 +1,6 @@
 import { BatteryWarning } from "lucide-react";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 /**
  * Guided-trip warning (#422): the bike's range will not cover the rest of the
@@ -26,8 +27,8 @@ export function RangeAlert({
       <BatteryWarning size={22} aria-hidden className="shrink-0" />
       <span className="flex-1">
         {t("trip.rangeAlert.message", {
-          range: rangeKm.toFixed(0),
-          remaining: remainingKm.toFixed(1),
+          range: fmt(rangeKm, 0),
+          remaining: fmt(remainingKm, 1),
         })}
       </span>
       {canSwitchToEco && (

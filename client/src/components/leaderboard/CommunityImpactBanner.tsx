@@ -4,6 +4,7 @@ import { useCountUp } from "@/hooks/useCountUp";
 import { useCommunityStats } from "@/hooks/queries";
 import { useT } from "@/i18n/provider";
 import type { StatsPeriod } from "@ecoride/shared/api-contracts";
+import { fmt } from "@/lib/format-number";
 
 // CO₂ equivalence ratios (sources in comments)
 // 1 round-trip Paris–NYC flight ≈ 1 760 kg CO₂ (ADEME/ICAO 2023)
@@ -13,9 +14,9 @@ const KG_PER_TREE_YEAR = 25;
 
 function formatCo2(kg: number): { value: string; unit: string } {
   if (kg >= 1000) {
-    return { value: (kg / 1000).toFixed(1), unit: "t" };
+    return { value: fmt(kg / 1000, 1), unit: "t" };
   }
-  return { value: kg.toFixed(1), unit: "kg" };
+  return { value: fmt(kg, 1), unit: "kg" };
 }
 
 function CompactStat({
@@ -87,7 +88,7 @@ export function CommunityImpactBanner({ period }: Props) {
         <CompactStat
           icon={Leaf}
           rawValue={totalCo2SavedKg >= 1000 ? totalCo2SavedKg / 1000 : totalCo2SavedKg}
-          displayValue={(v) => (totalCo2SavedKg >= 1000 ? v.toFixed(1) : Math.round(v).toString())}
+          displayValue={(v) => (totalCo2SavedKg >= 1000 ? fmt(v, 1) : Math.round(v).toString())}
           unit={co2.unit}
           testId="community-banner-co2"
         />

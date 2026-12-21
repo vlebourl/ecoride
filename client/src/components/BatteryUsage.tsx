@@ -9,6 +9,7 @@ import {
   tripConsumption,
 } from "@/lib/battery-usage";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 /** Mounts the recorder inside the GPS and Super73 providers. Renders nothing. */
 export function BatteryUsageRecorder() {
@@ -39,8 +40,8 @@ export function TripBatteryUsage({ startedAt }: { startedAt: string }) {
       </p>
       <p className="mt-1 text-xs text-text-dim">
         {t("stats.detail.battery.ratio", {
-          ratio: usage.dropPerKm.toFixed(2),
-          km: usage.measuredKm.toFixed(1),
+          ratio: fmt(usage.dropPerKm, 2),
+          km: fmt(usage.measuredKm, 1),
         })}
       </p>
     </div>
@@ -65,19 +66,19 @@ export function BatteryRangeCard() {
         <>
           <p className="text-xs text-text-dim">{t("vehicle.battery.learnedLabel")}</p>
           <p className="text-2xl font-bold text-primary-light">
-            {t("vehicle.battery.approxKm", { km: learned.fullRangeKm.toFixed(0) })}
+            {t("vehicle.battery.approxKm", { km: fmt(learned.fullRangeKm, 0) })}
           </p>
           <p className="mt-1 text-xs text-text-dim">
             {t("vehicle.battery.basis", {
               count: learned.tripCount,
-              ratio: learned.kmPerDisplayedKm.toFixed(2),
+              ratio: fmt(learned.kmPerDisplayedKm, 2),
             })}
           </p>
           {remainingKm !== null && bikeRangeKm !== null && (
             <p className="mt-2 text-sm text-text">
               {t("vehicle.battery.remaining", {
-                km: remainingKm.toFixed(0),
-                bike: bikeRangeKm.toFixed(0),
+                km: fmt(remainingKm, 0),
+                bike: fmt(bikeRangeKm, 0),
               })}
             </p>
           )}
@@ -87,7 +88,7 @@ export function BatteryRangeCard() {
           {t("vehicle.battery.pending", {
             count: learned.tripCount,
             minTrips: MIN_LEARNING_TRIPS,
-            drop: Math.max(0, learned.dropKm).toFixed(0),
+            drop: fmt(Math.max(0, learned.dropKm), 0),
             minDrop: MIN_LEARNING_DROP_KM,
           })}
         </p>
@@ -95,7 +96,7 @@ export function BatteryRangeCard() {
       {insights.modes && (
         <p className="mt-3 text-sm text-text" data-testid="battery-mode-cost">
           {t("vehicle.battery.raceCost", {
-            percent: `${insights.modes.extraPercent > 0 ? "+" : ""}${Math.round(insights.modes.extraPercent)}`,
+            percent: `${insights.modes.extraPercent > 0 ? "+" : ""}${fmt(insights.modes.extraPercent, 0)}`,
           })}
         </p>
       )}
@@ -106,7 +107,7 @@ export function BatteryRangeCard() {
             {insights.months.map((m) => (
               <li key={m.month} className="flex justify-between">
                 <span>{m.month}</span>
-                <span>{t("vehicle.battery.approxKm", { km: m.fullRangeKm.toFixed(0) })}</span>
+                <span>{t("vehicle.battery.approxKm", { km: fmt(m.fullRangeKm, 0) })}</span>
               </li>
             ))}
           </ul>

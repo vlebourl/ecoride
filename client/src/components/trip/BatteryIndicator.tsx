@@ -1,6 +1,7 @@
 import { BatteryFull, BatteryLow, BatteryMedium, BatteryWarning, Triangle } from "lucide-react";
 import { useT } from "@/i18n/provider";
 import { batteryTone, type BatteryTone } from "@/lib/battery-tone";
+import { fmt } from "@/lib/format-number";
 
 const CHIP_CLASS: Record<BatteryTone, string> = {
   ok: "bg-primary/20 text-primary-light",
@@ -48,7 +49,7 @@ export function BatteryIndicator({ percent, rangeKm, learned }: BatteryIndicator
         <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-text-muted">
           <Triangle size={10} aria-hidden />
           {learned && "≈ "}
-          {rangeKm.toFixed(0)} {t("trip.dashboard.km")}
+          {fmt(rangeKm, 0)} {t("trip.dashboard.km")}
         </span>
       )}
     </div>

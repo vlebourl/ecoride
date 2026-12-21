@@ -1,5 +1,6 @@
 import type { TripPreset } from "@ecoride/shared/types";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 interface ProfileTripPresetsSectionProps {
   tripPresets: TripPreset[];
@@ -36,9 +37,9 @@ export function ProfileTripPresetsSection({
               <div>
                 <p className="text-sm font-bold text-text">{tripPreset.label}</p>
                 <p className="mt-1 text-xs text-text-muted">
-                  {tripPreset.distanceKm.toFixed(1)} {t("profile.stats.kmUnit")}
+                  {fmt(tripPreset.distanceKm, 1)} {t("profile.stats.kmUnit")}
                   {tripPreset.durationSec != null
-                    ? ` · ${Math.round(tripPreset.durationSec / 60)} min`
+                    ? ` · ${fmt(tripPreset.durationSec / 60, 0)} min`
                     : ` · ${t("profile.presets.customDuration")}`}
                 </p>
               </div>

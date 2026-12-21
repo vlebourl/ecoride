@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import type { AdminStatsUser } from "@/hooks/queries";
 import { formatDate } from "@/lib/format-utils";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 type AdminUserDrawerProps = {
   selectedUser: AdminStatsUser | null;
@@ -77,7 +78,7 @@ export function AdminUserDrawer({
               <div className="flex items-center justify-between">
                 <span>{t("admin.userPanel.totalCo2")}</span>
                 <span className="font-bold text-text">
-                  {selectedUser.totalCo2.toFixed(1)} {t("admin.userPanel.co2Unit")}
+                  {fmt(selectedUser.totalCo2, 1)} {t("admin.userPanel.co2Unit")}
                 </span>
               </div>
               <div className="flex items-center justify-between">

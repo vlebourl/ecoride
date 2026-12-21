@@ -2,6 +2,7 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "rec
 import { useCommunityTimeline } from "@/hooks/queries";
 import { useT } from "@/i18n/provider";
 import type { StatsPeriod, LeaderboardCategory } from "@ecoride/shared/api-contracts";
+import { fmt } from "@/lib/format-number";
 
 interface Props {
   period: StatsPeriod;
@@ -54,9 +55,9 @@ export function CommunityChart({ period, category, unit, categoryLabel }: Props)
   const formatValue = (v: number) => {
     switch (category) {
       case "co2":
-        return v.toFixed(1);
+        return fmt(v, 1);
       case "money":
-        return v.toFixed(2);
+        return fmt(v, 2);
       case "speed":
         return Math.round(v).toString();
       default:

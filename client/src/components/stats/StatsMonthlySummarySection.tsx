@@ -1,6 +1,7 @@
 import { Bike } from "lucide-react";
 import { formatMonthYear } from "@/lib/format-utils";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 type StatsMonthlySummarySectionProps = {
   summary: {
@@ -40,7 +41,7 @@ export function StatsMonthlySummarySection({
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-6xl font-bold tracking-tighter">
-              {Math.round(summary.totalDistanceKm)}
+              {fmt(summary.totalDistanceKm, 0)}
             </span>
             <span className="text-xl font-bold text-on-surface-variant">
               {t("stats.monthly.distanceUnit")}
@@ -54,7 +55,7 @@ export function StatsMonthlySummarySection({
           </span>
           <div className="flex items-baseline gap-2">
             <span className="text-4xl font-bold tracking-tighter">
-              {Math.round(summary.totalCo2SavedKg)}
+              {fmt(summary.totalCo2SavedKg, 0)}
             </span>
             <span className="text-base font-bold text-primary-light">
               {t("stats.monthly.co2Unit")}
@@ -68,7 +69,7 @@ export function StatsMonthlySummarySection({
           </span>
           <div className="flex items-baseline gap-2">
             <span className="text-4xl font-bold tracking-tighter">
-              {Math.round(summary.totalMoneySavedEur)}
+              {fmt(summary.totalMoneySavedEur, 0)}
             </span>
             <span className="text-base font-bold text-primary-light">€</span>
           </div>

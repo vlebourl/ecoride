@@ -1,6 +1,7 @@
 import type { AdminStatsUser } from "@/hooks/queries";
 import { formatDate } from "@/lib/format-utils";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 type AdminUsersSectionProps = {
   users: AdminStatsUser[];
@@ -59,7 +60,7 @@ export function AdminUsersSection({ users, statsPending, onSelectUser }: AdminUs
                   <td className="py-3 pr-4 text-text-muted">{user.email}</td>
                   <td className="py-3 pr-4 text-right text-text">{user.tripCount}</td>
                   <td className="py-3 pr-4 text-right text-text">
-                    {typeof user.totalCo2 === "number" ? user.totalCo2.toFixed(1) : "0.0"}
+                    {typeof user.totalCo2 === "number" ? fmt(user.totalCo2, 1) : "0.0"}
                   </td>
                   <td className="py-3 pr-4 text-right text-text-dim">
                     {user.isAdmin && user.super73Enabled

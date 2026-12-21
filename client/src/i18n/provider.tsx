@@ -9,6 +9,7 @@ import {
 } from "react";
 import { fr, type TranslationKey } from "./locales/fr";
 import { en } from "./locales/en";
+import { setNumberLocale } from "@/lib/format-number";
 
 export type Locale = "fr" | "en";
 
@@ -55,6 +56,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [locale]);
 
   const value = useMemo<I18nContextValue>(() => {
+    // Numbers follow the UI language; set before any child renders a figure.
+    setNumberLocale(locale);
     const table = LOCALES[locale];
     const fallback = LOCALES.fr;
     const t: TranslateFn = (key, vars) => {

@@ -8,6 +8,7 @@ import { CommunityChart } from "@/components/leaderboard/CommunityChart";
 import { useT } from "@/i18n/provider";
 import type { StatsPeriod, LeaderboardCategory } from "@ecoride/shared/api-contracts";
 import type { TranslationKey } from "@/i18n/locales/fr";
+import { fmt } from "@/lib/format-number";
 
 const periodValues: StatsPeriod[] = ["week", "month", "all"];
 const periodLabelKeys: Record<"week" | "month" | "all", TranslationKey> = {
@@ -72,9 +73,9 @@ export function LeaderboardPage() {
   const formatValue = (v: number) => {
     switch (category) {
       case "co2":
-        return Number(v).toFixed(1);
+        return fmt(Number(v), 1);
       case "money":
-        return Number(v).toFixed(2);
+        return fmt(Number(v), 2);
       case "speed":
         return Math.round(v);
       default:

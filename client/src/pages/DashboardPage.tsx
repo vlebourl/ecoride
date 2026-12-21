@@ -22,6 +22,7 @@ import { getPendingTrips, getRejectedTrips } from "@/lib/offline-queue";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useT } from "@/i18n/provider";
 import type { TranslationKey } from "@/i18n/locales/fr";
+import { fmt } from "@/lib/format-number";
 const appLogo = "/favicon.svg";
 
 interface Milestone {
@@ -389,7 +390,7 @@ export function DashboardPage() {
                   <div className="flex items-center justify-center gap-1">
                     <Bike size={14} className="text-primary-light" />
                     <span className="text-2xl font-black text-text">
-                      {today.totalDistanceKm.toFixed(1)}
+                      {fmt(today.totalDistanceKm, 1)}
                     </span>
                   </div>
                   <span className="text-xs font-bold uppercase text-text-muted">
@@ -400,7 +401,7 @@ export function DashboardPage() {
                   <div className="flex items-center justify-center gap-1">
                     <Leaf size={14} className="text-primary-light" />
                     <span className="text-2xl font-black text-text">
-                      {today.totalCo2SavedKg.toFixed(1)}
+                      {fmt(today.totalCo2SavedKg, 1)}
                     </span>
                   </div>
                   <span className="text-xs font-bold uppercase text-text-muted">
@@ -444,7 +445,7 @@ export function DashboardPage() {
                   </div>
                   <span className="text-xs font-bold text-primary-light">
                     {m.current < m.target
-                      ? `${m.unit === "€" ? m.current.toFixed(2) : m.unit === "km" || m.unit === "kg" ? m.current.toFixed(1) : Math.round(m.current)} / ${m.target} ${m.unit}`
+                      ? `${m.unit === "€" ? fmt(m.current, 2) : m.unit === "km" || m.unit === "kg" ? fmt(m.current, 1) : Math.round(m.current)} / ${m.target} ${m.unit}`
                       : `${m.target} ${m.unit}`}
                   </span>
                 </div>

@@ -3,6 +3,7 @@ import type { Trip } from "@ecoride/shared/types";
 import { formatDayMonthTime } from "@/lib/format-utils";
 import { tripLabelKey } from "@/lib/trip-utils";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
 
 type StatsRecentTripsSectionProps = {
   trips: Trip[];
@@ -45,10 +46,10 @@ export function StatsRecentTripsSection({
             </div>
             <div className="text-right">
               <p className="text-sm font-bold text-primary-light">
-                +{Number(trip.distanceKm).toFixed(1)} {t("stats.recent.kmSuffix")}
+                +{fmt(Number(trip.distanceKm), 1)} {t("stats.recent.kmSuffix")}
               </p>
               <p className="text-xs font-bold uppercase tracking-tighter text-on-surface-variant">
-                {trip.co2SavedKg.toFixed(1)} {t("stats.recent.co2Suffix")}
+                {fmt(trip.co2SavedKg, 1)} {t("stats.recent.co2Suffix")}
               </p>
             </div>
           </button>

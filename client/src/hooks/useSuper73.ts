@@ -25,6 +25,7 @@ import {
 } from "@/lib/super73-ble";
 import { bleLog, describeError } from "@/lib/ble-log";
 import { isOdometerDistanceEnabled } from "@/lib/trip-odometer";
+import { nextCycleSelection } from "@/lib/super73-mode-cycle";
 
 // When the rider sets assist level to ASSIST_EPAC_TRIGGER from the bike's
 // physical buttons, the app automatically resets the mode to EPAC (eco).
@@ -113,10 +114,6 @@ export function deriveTripModeSelection(
   if (currentSelection === "eco" || currentSelection === "race") return currentSelection;
   if (preferences.autoModeEnabled && tracking.isTracking) return "auto";
   return state?.mode === "race" ? "race" : "eco";
-}
-
-function nextTripModeSelection(current: Super73TripModeSelection): Super73TripModeSelection {
-  return current === "eco" ? "race" : current === "race" ? "auto" : "eco";
 }
 
 export interface Super73Preferences {
@@ -237,6 +234,8 @@ export interface UseSuper73Result {
   /** Pins the trip selection to eco (auto-mode stops overriding it) and writes eco (#422). */
   selectEco: () => Promise<void>;
   cycleTripModeSelection: () => Promise<void>;
+  /** Sets the trip selection directly (used to undo a mis-tap on the cycle button). */
+  selectTripModeSelection: (selection: Super73TripModeSelection) => Promise<void>;
   /** True when the 5 s poll (not the BLE notifier) caught an EPAC trigger. */
   epacPollFallbackWarning: boolean;
   dismissEpacPollFallback: () => void;
@@ -261,6 +260,7 @@ const NOOP_RESULT: UseSuper73Result = {
   toggleMode: async () => {},
   selectEco: async () => {},
   cycleTripModeSelection: async () => {},
+  selectTripModeSelection: async () => {},
   epacPollFallbackWarning: false,
   dismissEpacPollFallback: () => {},
 };
@@ -797,48 +797,48 @@ function useSuper73Controller(
     if (bikeState?.mode !== "eco") await setMode("eco");
   }, [bikeState, setMode]);
 
-  const cycleTripModeSelection = useCallback(async () => {
-    let nextSelection = nextTripModeSelection(tripModeSelection);
-    // Assist 3 = EPAC enforcement — skip "auto" in cycle
-    if (nextSelection === "auto" && bikeState?.assist === 3) {
-      nextSelection = nextTripModeSelection(nextSelection);
-    }
-    setTripModeSelectionIntent(nextSelection);
-    lastAutoModeZoneRef.current = null;
+  const selectTripModeSelection = useCallback(
+    async (nextSelection: Super73TripModeSelection) => {
+      setTripModeSelectionIntent(nextSelection);
+      lastAutoModeZoneRef.current = null;
 
-    if (nextSelection === "auto") {
-      if (!tracking.isTracking) return;
-      const lowSpeedThresholdKmh =
-        preferences.autoModeLowSpeedKmh ?? DEFAULT_AUTO_MODE_LOW_SPEED_KMH;
-      const highSpeedThresholdKmh =
-        preferences.autoModeHighSpeedKmh ?? DEFAULT_AUTO_MODE_HIGH_SPEED_KMH;
-      const zone = resolveAutoModeZone(
-        bikeSpeedKmh ?? tracking.speedKmh,
-        lowSpeedThresholdKmh,
-        highSpeedThresholdKmh,
-      );
-      const targetMode = resolveAutoSuper73Mode(zone);
-      if (targetMode && targetMode !== bikeState?.mode) {
+      if (nextSelection === "auto") {
+        if (!tracking.isTracking) return;
+        const lowSpeedThresholdKmh =
+          preferences.autoModeLowSpeedKmh ?? DEFAULT_AUTO_MODE_LOW_SPEED_KMH;
+        const highSpeedThresholdKmh =
+          preferences.autoModeHighSpeedKmh ?? DEFAULT_AUTO_MODE_HIGH_SPEED_KMH;
+        const zone = resolveAutoModeZone(
+          bikeSpeedKmh ?? tracking.speedKmh,
+          lowSpeedThresholdKmh,
+          highSpeedThresholdKmh,
+        );
+        const targetMode = resolveAutoSuper73Mode(zone);
+        if (targetMode && targetMode !== bikeState?.mode) {
+          await setMode(targetMode);
+        }
+        return;
+      }
+
+      const targetMode: Super73Mode = nextSelection === "race" ? "race" : "eco";
+      if (targetMode !== bikeState?.mode) {
         await setMode(targetMode);
       }
-      return;
-    }
+    },
+    [
+      bikeSpeedKmh,
+      bikeState?.mode,
+      preferences.autoModeHighSpeedKmh,
+      preferences.autoModeLowSpeedKmh,
+      setMode,
+      tracking.isTracking,
+      tracking.speedKmh,
+    ],
+  );
 
-    const targetMode: Super73Mode = nextSelection === "race" ? "race" : "eco";
-    if (targetMode !== bikeState?.mode) {
-      await setMode(targetMode);
-    }
-  }, [
-    bikeSpeedKmh,
-    bikeState?.assist,
-    bikeState?.mode,
-    preferences.autoModeHighSpeedKmh,
-    preferences.autoModeLowSpeedKmh,
-    setMode,
-    tracking.isTracking,
-    tracking.speedKmh,
-    tripModeSelection,
-  ]);
+  const cycleTripModeSelection = useCallback(async () => {
+    await selectTripModeSelection(nextCycleSelection(tripModeSelection, bikeState?.assist));
+  }, [bikeState?.assist, selectTripModeSelection, tripModeSelection]);
 
   useEffect(() => {
     if (tripModeSelection !== "auto") {
@@ -1052,6 +1052,7 @@ function useSuper73Controller(
     toggleMode,
     selectEco,
     cycleTripModeSelection,
+    selectTripModeSelection,
     epacPollFallbackWarning,
     dismissEpacPollFallback,
   };

@@ -19,6 +19,8 @@ export interface TrackingDashboardProps {
   classeLevel?: number | null;
   /** Current bike mode name (EPAC, Off-Road…) shown as the right gauge's label. */
   modeLabel?: string | null;
+  /** Fill class of the right gauge, the mode's colour (see MODE_FILL_CLASS). */
+  modeFillClass?: string | null;
   /**
    * Battery reading of a Super73 used on this trip. When set, the battery tile
    * replaces the live CO₂ tile: range is what a rider checks mid-ride, CO₂ is a
@@ -43,6 +45,7 @@ export function TrackingDashboard({
   assistLevel,
   classeLevel,
   modeLabel,
+  modeFillClass,
   bike,
   speedSource,
 }: TrackingDashboardProps) {
@@ -55,7 +58,7 @@ export function TrackingDashboard({
           speed centered even when only one gauge is present (e.g. US mode shows no
           classe): the empty slot still holds its column. */}
       <div
-        className="grid grid-cols-3 items-center px-4 pt-2 pb-6 land:pt-1 land:pb-2"
+        className="grid grid-cols-3 items-center px-4 pt-2 pb-6 land:min-h-0 land:flex-1 land:pt-1 land:pb-2"
         data-testid="tracking-hero"
       >
         <div className="justify-self-start" data-testid="hero-gauge-left">
@@ -80,8 +83,8 @@ export function TrackingDashboard({
             </span>
           ) : (
             <span
-              className={`font-black tracking-tighter text-text tabular-nums land:text-6xl ${
-                bike ? "text-8xl" : "text-7xl"
+              className={`font-black leading-none tracking-tighter text-text tabular-nums ${
+                bike ? "text-8xl" : "text-7xl land:text-6xl"
               }`}
             >
               {speedKmh != null ? speedKmh.toFixed(0) : "—"}
@@ -111,7 +114,7 @@ export function TrackingDashboard({
           {classeLevel != null && (
             <LevelStack
               level={classeLevel}
-              activeColor="bg-[#60A5FA]"
+              activeColor={modeFillClass ?? "bg-[#60A5FA]"}
               label={classeTitle}
               ariaLabel={`${t("trip.dashboard.classeLabel")} ${classeLevel}/4`}
               size={bike ? "lg" : "md"}

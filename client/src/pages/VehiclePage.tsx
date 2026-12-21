@@ -11,6 +11,7 @@ import { OdometerDistanceSetting } from "@/components/OdometerDistanceSetting";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useT } from "@/i18n/provider";
 import type { Super73Mode } from "@ecoride/shared/types";
+import { MODE_LABELS } from "@/lib/super73-labels";
 
 const ASSIST_LEVELS = [0, 1, 2, 3, 4] as const;
 const SUPER73_DEFAULT_MODES: Super73Mode[] = ["eco", "tour", "sport", "race"];
@@ -190,7 +191,7 @@ function VehicleSettingsContent({ user, updateProfile, ble }: VehicleSettingsCon
               >
                 {SUPER73_DEFAULT_MODES.map((mode) => (
                   <option key={mode} value={mode}>
-                    {mode === "race" ? "Off-Road" : mode === "eco" ? "EPAC" : mode}
+                    {MODE_LABELS[mode]}
                   </option>
                 ))}
               </select>
@@ -313,7 +314,7 @@ function VehicleSettingsContent({ user, updateProfile, ble }: VehicleSettingsCon
               <div className="flex justify-between">
                 <span>{t("vehicle.info.currentMode")}</span>
                 <span className="font-medium text-text">
-                  {ble.bikeState?.mode === "race" ? "Off-Road" : ble.bikeState?.mode}
+                  {ble.bikeState ? MODE_LABELS[ble.bikeState.mode] : "—"}
                 </span>
               </div>
               <div className="flex justify-between">

@@ -1,5 +1,9 @@
+import { useEffect, useState } from "react";
 import { Play, Square, X } from "lucide-react";
 import { useT } from "@/i18n/provider";
+
+/** Delay before the sheet's buttons accept taps. */
+const INTERRUPT_MENU_ARM_MS = 400;
 
 export interface InterruptMenuProps {
   onResume: () => void;
@@ -17,6 +21,13 @@ export function InterruptMenu({
   canStop,
 }: InterruptMenuProps) {
   const t = useT();
+  // Taps are ignored for a moment after the sheet opens, so the tap that opened
+  // it (or a double tap under vibration) cannot also pick an action.
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setArmed(true), INTERRUPT_MENU_ARM_MS);
+    return () => clearTimeout(id);
+  }, []);
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-black/50 px-6 pb-6" data-no-swipe>
       <div
@@ -40,13 +51,15 @@ export function InterruptMenu({
           </button>
         </div>
 
-        <div className="space-y-3">
+        {/* Top to bottom: least to most likely. The sheet opens right where the
+            rider just pressed Interrompre, so a second tap from a bump lands on the
+            bottom slot: that is Reprendre, never Abandonner (critique F10). */}
+        <div className={`space-y-3 ${armed ? "" : "pointer-events-none"}`} data-armed={armed}>
           <button
-            onClick={onResume}
-            className="flex w-full items-center justify-center gap-3 rounded-2xl bg-primary py-4 text-base font-black uppercase tracking-widest text-bg active:scale-95"
+            onClick={onAbandon}
+            className="flex w-full items-center justify-center rounded-2xl bg-danger/10 py-4 text-base font-bold text-danger active:scale-95"
           >
-            <Play size={20} fill="currentColor" />
-            {t("trip.interrupt.resume")}
+            {t("trip.interrupt.abandon")}
           </button>
           <button
             onClick={onStop}
@@ -58,10 +71,11 @@ export function InterruptMenu({
             {t("trip.interrupt.save")}
           </button>
           <button
-            onClick={onAbandon}
-            className="flex w-full items-center justify-center rounded-2xl bg-danger/10 py-4 text-base font-bold text-danger active:scale-95"
+            onClick={onResume}
+            className="flex w-full items-center justify-center gap-3 rounded-2xl bg-primary py-4 text-base font-black uppercase tracking-widest text-bg active:scale-95"
           >
-            {t("trip.interrupt.abandon")}
+            <Play size={20} fill="currentColor" />
+            {t("trip.interrupt.resume")}
           </button>
         </div>
       </div>

@@ -38,7 +38,7 @@ import { BatteryIndicator } from "@/components/trip/BatteryIndicator";
 import { useLearnedRange } from "@/hooks/useBatteryUsage";
 import { isRangeShort, learnedRemainingKm } from "@/lib/battery-usage";
 import { HeadlightIndicator } from "@/components/trip/HeadlightIndicator";
-import { MODE_LABELS } from "@/lib/super73-labels";
+import { MODE_FILL_CLASS, MODE_LABELS } from "@/lib/super73-labels";
 import { useRideBikeReading } from "@/hooks/useRideBikeReading";
 import { useAutoTripHandlers } from "@/hooks/useAutoTrip";
 import { endSessionAtLastMovement, isAutoTripWorthSaving, type AutoTripEnd } from "@/lib/auto-trip";
@@ -104,7 +104,10 @@ export function TripPage() {
   const recovery = useSessionRecovery({ gps });
   const [uiState, setUiState] = useState<TripState>(() => recovery.initialUiState ?? "idle");
   const manual = useManualTrip(tripPresets);
-  const modeLabel = s73Connected && ble.bikeState ? MODE_LABELS[ble.bikeState.mode] : null;
+  const bikeMode = s73Connected ? ble.bikeState?.mode : undefined;
+  const modeLook = bikeMode
+    ? { label: MODE_LABELS[bikeMode], fill: MODE_FILL_CLASS[bikeMode] }
+    : null;
   const rideBike = useRideBikeReading({
     tracking: uiState === "tracking",
     connected: s73Connected,
@@ -497,7 +500,7 @@ export function TripPage() {
           at the bottom, so a handlebar-mounted phone keeps a usable map. */}
       <div className="flex min-h-0 flex-1 flex-col land:grid land:grid-cols-[minmax(0,1fr)_auto_minmax(19rem,46%)] land:grid-rows-[minmax(0,1fr)_auto]">
         <div
-          className="contents land:col-start-3 land:row-start-1 land:block land:min-h-0 land:overflow-y-auto"
+          className="contents land:col-start-3 land:row-start-1 land:flex land:min-h-0 land:flex-col land:overflow-y-auto"
           data-testid="trip-panel-top"
         >
           {/* === TRACKING MODE: dashboard first, map below === */}
@@ -512,7 +515,8 @@ export function TripPage() {
                 formatTime={formatTime}
                 assistLevel={assistLevel}
                 classeLevel={classeLevel}
-                modeLabel={modeLabel}
+                modeLabel={modeLook?.label}
+                modeFillClass={modeLook?.fill}
                 bike={rideBike.reading}
                 speedSource={speedSource}
               />

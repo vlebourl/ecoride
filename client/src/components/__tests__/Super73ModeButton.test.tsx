@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Super73ModeButton } from "../Super73ModeButton";
 import { I18nProvider } from "@/i18n/provider";
 
@@ -126,5 +126,78 @@ describe("Super73ModeButton compact", () => {
     renderWithI18n(<Super73ModeButton enabled compact />);
 
     expect(screen.getByRole("button", { name: "Mode Auto" })).toBeTruthy();
+  });
+});
+
+describe("Super73ModeButton mode-change banner", () => {
+  const connected = (selection: "eco" | "race" | "auto") => ({
+    status: "connected",
+    bikeState: {
+      mode: selection === "race" ? "race" : "eco",
+      assist: 4,
+      light: false,
+      region: "eu",
+    },
+    error: null,
+    tripModeSelection: selection,
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    setMode: vi.fn(),
+    setAssist: vi.fn(),
+    setLight: vi.fn(),
+    toggleMode: vi.fn(),
+    cycleTripModeSelection: vi.fn(async () => {}),
+    selectTripModeSelection: vi.fn(async () => {}),
+  });
+
+  beforeEach(() => {
+    vi.spyOn(navigator, "language", "get").mockReturnValue("fr-FR");
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.clearAllMocks();
+  });
+
+  it("announces Off-Road in the warning style with a road-legality reminder and a haptic pulse", () => {
+    const state = connected("eco");
+    useSuper73Mock.mockReturnValue(state);
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+
+    renderWithI18n(<Super73ModeButton enabled compact />);
+    fireEvent.click(screen.getByRole("button", { name: "Mode EPAC" }));
+
+    const toast = screen.getByTestId("mode-change-toast");
+    expect(toast.dataset.mode).toBe("race");
+    expect(toast.textContent).toContain("Off-Road");
+    expect(toast.textContent).toContain("Non autorisé sur route ouverte");
+    expect(state.cycleTripModeSelection).toHaveBeenCalledOnce();
+    expect(vibrate).toHaveBeenCalledWith([60, 40, 60]);
+  });
+
+  it("undo puts back the previous selection directly, not by cycling again", () => {
+    const state = connected("eco");
+    useSuper73Mock.mockReturnValue(state);
+
+    renderWithI18n(<Super73ModeButton enabled compact />);
+    fireEvent.click(screen.getByRole("button", { name: "Mode EPAC" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revenir au mode EPAC" }));
+
+    expect(state.selectTripModeSelection).toHaveBeenCalledWith("eco");
+    expect(state.cycleTripModeSelection).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId("mode-change-toast")).toBeNull();
+  });
+
+  it("dismisses itself after 3 s", () => {
+    useSuper73Mock.mockReturnValue(connected("race"));
+
+    renderWithI18n(<Super73ModeButton enabled compact />);
+    fireEvent.click(screen.getByRole("button", { name: "Mode Off-Road" }));
+    expect(screen.getByTestId("mode-change-toast").dataset.mode).toBe("auto");
+
+    act(() => vi.advanceTimersByTime(3000));
+    expect(screen.queryByTestId("mode-change-toast")).toBeNull();
   });
 });

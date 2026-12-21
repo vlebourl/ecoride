@@ -14,8 +14,7 @@ interface LevelStackProps {
 const CELLS = [4, 3, 2, 1] as const;
 
 export function LevelStack({ level, activeColor, label, ariaLabel, size = "md" }: LevelStackProps) {
-  const cell =
-    size === "lg" ? "h-9 w-11 text-sm land:h-5 land:w-9 land:text-xs" : "h-7 w-9 text-xs land:h-5";
+  const cell = size === "lg" ? "h-9 w-11 text-sm land:h-7 land:w-10" : "h-7 w-9 text-xs land:h-5";
   const clamped = Math.min(Math.max(level, 0), 4);
   return (
     <div className="flex flex-col items-center gap-1.5" role="img" aria-label={ariaLabel}>

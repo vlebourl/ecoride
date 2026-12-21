@@ -1,18 +1,33 @@
 import { BluetoothOff, Loader2, Star } from "lucide-react";
 import { useSuper73, type BleStatus, type Super73TripModeSelection } from "@/hooks/useSuper73";
 import { useT } from "@/i18n/provider";
+import { MODE_LABELS } from "@/lib/super73-labels";
+import type { TranslationKey } from "@/i18n/locales/fr";
 
 interface Props {
   enabled: boolean;
   compact?: boolean;
 }
 
-// Product/mode brand names — not translated.
-const MODE_LABELS: Record<string, string> = {
-  eco: "EPAC",
-  tour: "Tour",
-  sport: "Sport",
-  race: "Off-Road",
+const COMPACT_LOOK: Record<
+  Super73TripModeSelection,
+  { className: string; shortLabel: string; ariaKey: TranslationKey }
+> = {
+  auto: {
+    className: "border-emerald-400/40 bg-emerald-400/10",
+    shortLabel: "Auto",
+    ariaKey: "super73.compact.modeAuto",
+  },
+  race: {
+    className: "border-[#60A5FA]/40 bg-[#60A5FA]/10",
+    shortLabel: MODE_LABELS.race,
+    ariaKey: "super73.compact.modeOffRoad",
+  },
+  eco: {
+    className: "border-warning/40 bg-warning/10",
+    shortLabel: MODE_LABELS.eco,
+    ariaKey: "super73.compact.modeEpac",
+  },
 };
 
 function StatusDot({ status, size = "md" }: { status: BleStatus; size?: "sm" | "md" }) {
@@ -95,28 +110,25 @@ export function Super73ModeButton({ enabled, compact = false }: Props) {
     }
 
     const selection = ble.tripModeSelection;
-    const compactClassBySelection =
-      selection === "auto"
-        ? "border-emerald-400/40 bg-emerald-400/10"
-        : selection === "race"
-          ? "border-[#60A5FA]/40 bg-[#60A5FA]/10"
-          : "border-warning/40 bg-warning/10";
-    const labelBySelection =
-      selection === "auto"
-        ? t("super73.compact.modeAuto")
-        : selection === "race"
-          ? t("super73.compact.modeOffRoad")
-          : t("super73.compact.modeEpac");
+    // Visible text, not just the icon: on the handlebar the rider must read the
+    // mode at a glance instead of decoding a shape and colour.
+    const look = COMPACT_LOOK[selection];
     // No headlight badge here: the trip header's HeadlightIndicator is the one
     // headlight element, and it is an actual control. A second, non-interactive
     // light icon inside the mode button read as a control that wasn't one.
     return (
       <button
         onClick={() => void ble.cycleTripModeSelection()}
-        className={`${compactBaseClass} ${compactClassBySelection}`}
-        aria-label={labelBySelection}
+        className={`${compactBaseClass} ${look.className} flex-col gap-1`}
+        aria-label={t(look.ariaKey)}
       >
         <CompactModeIcon selection={selection} />
+        <span
+          aria-hidden="true"
+          className="text-[11px] font-black uppercase leading-none tracking-wide text-text"
+        >
+          {look.shortLabel}
+        </span>
       </button>
     );
   }

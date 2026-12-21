@@ -118,10 +118,49 @@ describe("TripPage Super73 tracking UI", () => {
   it("shows battery, range, assist, and classe gauges while tracking with a connected Super73", () => {
     renderTripPage();
 
-    expect(screen.getByTestId("battery-indicator")).toBeTruthy();
-    expect(screen.getByText("75%")).toBeTruthy();
-    expect(screen.getByText(/45\s*km/i)).toBeTruthy();
+    // While riding, battery and range move from the header chip to the big tile.
+    expect(screen.queryByTestId("battery-indicator")).toBeNull();
+    const tile = screen.getByTestId("battery-tile");
+    expect(tile.textContent).toContain("75%");
+    expect(tile.textContent).toMatch(/45\s*km/i);
     expect(screen.getByLabelText("Assistance 3/4")).toBeTruthy();
     expect(screen.getByLabelText("Classe 4/4")).toBeTruthy();
+  });
+
+  it("names the bike mode, says the speed comes from the bike, and drops live CO₂", () => {
+    renderTripPage();
+
+    expect(screen.getByText("Off-Road")).toBeTruthy();
+    expect(screen.getByTestId("speed-source").dataset.source).toBe("bike");
+    expect(screen.queryByText("kg CO₂")).toBeNull();
+  });
+
+  it("keeps the last battery reading and warns when the bike drops mid-ride", () => {
+    const view = renderTripPage();
+    expect(screen.queryByTestId("bike-lost-banner")).toBeNull();
+
+    // useSuper73 clears battery, range and speed the moment the link drops.
+    mocks.useSuper73Mock.mockReturnValue({
+      ...connectedSuper73State(),
+      status: "connecting",
+      bikeState: null,
+      bikeSpeedKmh: null,
+      batteryPercent: null,
+      rangeKm: null,
+    });
+    view.rerender(
+      <I18nProvider>
+        <TripPage />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByTestId("bike-lost-banner").textContent).toContain(
+      "Vélo déconnecté · reconnexion…",
+    );
+    const tile = screen.getByTestId("battery-tile");
+    expect(tile.dataset.stale).toBe("true");
+    expect(tile.textContent).toContain("75%");
+    expect(tile.textContent).toContain("dernière valeur");
+    expect(screen.getByTestId("speed-source").dataset.source).toBe("gps");
   });
 });

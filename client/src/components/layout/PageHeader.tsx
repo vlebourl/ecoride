@@ -28,7 +28,7 @@ export function PageHeader({ title, subtitle, titleHidden, back, center, right }
     <>
       <header
         role="banner"
-        className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-bg/80 px-6 py-4 backdrop-blur-xl"
+        className="sticky top-0 z-40 flex items-center justify-between gap-3 bg-bg/80 px-6 py-4 backdrop-blur-xl land:py-2"
       >
         {/* min-w-0 makes this the row's pressure valve: with the Super73 connected
             the centre slot and the GPS badge are what the rider needs, so the
@@ -59,8 +59,10 @@ export function PageHeader({ title, subtitle, titleHidden, back, center, right }
       {titleHidden ? (
         <h1 className="sr-only">{title}</h1>
       ) : (
-        <div className="px-6 pb-2 pt-4">
-          <h1 className="text-4xl font-extrabold tracking-tighter text-text">{title}</h1>
+        <div className="px-6 pb-2 pt-4 land:pt-1">
+          <h1 className="text-4xl font-extrabold tracking-tighter text-text land:text-3xl">
+            {title}
+          </h1>
           {subtitle ? <p className="mt-1 text-sm font-medium text-text-dim">{subtitle}</p> : null}
         </div>
       )}

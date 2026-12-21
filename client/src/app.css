@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Phone held sideways: landscape AND short. Tablets and desktops in landscape
+   are tall enough to keep the portrait layout (bottom nav, stacked trip page),
+   so the height cap is what makes this a phone-only mode. */
+@custom-variant land (@media (orientation: landscape) and (max-height: 500px));
+
 @theme {
   /* Core palette — Luminous Carbon (charcoal + leaf green + white) */
   --color-primary: #2ecc71;

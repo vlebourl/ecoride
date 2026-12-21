@@ -14,8 +14,9 @@ import { useSuper73 } from "@/hooks/useSuper73";
  */
 interface HeadlightIndicatorProps {
   /**
-   * "tall": the landscape ride column. Both buttons stretch to fill a vertical
-   * strip, with a text label, so the rider can hit them blind on the handlebar.
+   * "tall": the ride controls. Portrait: two big buttons side by side in a row
+   * above the map. Sideways phone: a vertical strip beside the map. Both carry a
+   * text label and are sized for winter gloves, to be hit blind on the handlebar.
    */
   variant?: "compact" | "tall";
 }
@@ -38,7 +39,7 @@ export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorPr
 
   if (variant === "tall") {
     const tall =
-      "flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-2 rounded-2xl text-xs font-black uppercase tracking-wider active:scale-95 disabled:opacity-50";
+      "flex min-h-0 w-full flex-1 flex-row items-center justify-center gap-3 rounded-2xl text-lg font-black uppercase tracking-wider active:scale-95 disabled:opacity-50 land:flex-col land:gap-2 land:text-xs";
     return (
       <>
         <button
@@ -55,7 +56,7 @@ export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorPr
               : "bg-surface-low/80 text-text-muted"
           }`}
         >
-          {on ? <Lightbulb size={34} aria-hidden /> : <LightbulbOff size={34} aria-hidden />}
+          {on ? <Lightbulb size={36} aria-hidden /> : <LightbulbOff size={36} aria-hidden />}
           <span aria-hidden="true">{t("super73.headlight.lightShort")}</span>
         </button>
         <button
@@ -66,7 +67,7 @@ export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorPr
           onClick={flash}
           className={`${tall} bg-surface-low/80 text-text-muted`}
         >
-          <Flashlight size={34} aria-hidden />
+          <Flashlight size={36} aria-hidden />
           <span aria-hidden="true">{t("super73.headlight.flashShort")}</span>
         </button>
       </>

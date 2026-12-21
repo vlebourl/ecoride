@@ -477,10 +477,8 @@ export function TripPage() {
                   />
                 </Link>
               )}
-              {/* Sideways phone while riding: the lights get their own tall column. */}
-              <div
-                className={`flex items-center gap-2 ${uiState === "tracking" ? "land:hidden" : ""}`}
-              >
+              {/* While riding, the lights move to big buttons beside the map. */}
+              <div className={`flex items-center gap-2 ${uiState === "tracking" ? "hidden" : ""}`}>
                 <HeadlightIndicator />
               </div>
             </div>
@@ -595,11 +593,13 @@ export function TripPage() {
           )}
         </div>
 
-        {/* Landscape ride, bike connected: headlight and flash as a tall column
-            between the map and the dashboard. Portrait keeps them in the header. */}
+        {/* Ride with the bike connected: headlight and flash as big buttons, sized
+            for winter gloves. Portrait: a row between the dashboard and the map
+            (the map gives up the height). Sideways: a tall column between map
+            and dashboard. */}
         {uiState === "tracking" && s73Connected && (
           <div
-            className="hidden land:col-start-2 land:row-span-2 land:row-start-1 land:flex land:w-24 land:flex-col land:gap-3 land:py-3 land:pl-3"
+            className="flex h-24 shrink-0 gap-3 px-6 pb-3 land:col-start-2 land:row-span-2 land:row-start-1 land:h-auto land:w-24 land:flex-col land:px-0 land:pt-3 land:pb-3 land:pl-3"
             data-testid="ride-light-column"
           >
             <HeadlightIndicator variant="tall" />

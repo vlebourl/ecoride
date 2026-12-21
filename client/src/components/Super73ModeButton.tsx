@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, BluetoothOff, Loader2, Star, Undo2 } from "lucide-react";
+import { BluetoothOff, Loader2, Star } from "lucide-react";
 import { useSuper73, type BleStatus, type Super73TripModeSelection } from "@/hooks/useSuper73";
 import { nextCycleSelection } from "@/lib/super73-mode-cycle";
 import { useT } from "@/i18n/provider";
@@ -177,120 +176,41 @@ export function Super73ModeButton({ enabled, compact = false }: Props) {
   );
 }
 
-/** How long the mode-change banner (and its undo) stays up. */
-export const MODE_TOAST_MS = 3000;
-
-const SELECTION_NAME: Record<Super73TripModeSelection, string> = {
-  auto: "Auto",
-  eco: MODE_LABELS.eco,
-  race: MODE_LABELS.race,
-};
-
 /**
  * One tap on the handlebar changes the motor's power and legal class, and that
- * tap can be a bump. So every change is announced in a large banner the rider
- * can read at a glance, with a haptic pulse and 3 s to undo it (critique F9).
- * Off-Road gets the warning colour and a reminder that it is not road-legal.
+ * tap can be a bump. The button itself shows the new mode in large text, and a
+ * haptic pulse confirms the change without looking (a double pulse for
+ * Off-Road, which is not road-legal).
  */
 function ConnectedCompactButton() {
   const t = useT();
   const ble = useSuper73();
   const selection = ble.tripModeSelection;
   const look = COMPACT_LOOK[selection];
-  const [change, setChange] = useState<{
-    from: Super73TripModeSelection;
-    to: Super73TripModeSelection;
-  } | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    [],
-  );
-
-  const announce = (from: Super73TripModeSelection, to: Super73TripModeSelection) => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setChange({ from, to });
-    timerRef.current = setTimeout(() => setChange(null), MODE_TOAST_MS);
-    navigator.vibrate?.(to === "race" ? [60, 40, 60] : 40);
-  };
 
   const cycle = () => {
-    announce(selection, nextCycleSelection(selection, ble.bikeState?.assist));
+    const next = nextCycleSelection(selection, ble.bikeState?.assist);
+    navigator.vibrate?.(next === "race" ? [60, 40, 60] : 40);
     void ble.cycleTripModeSelection();
-  };
-
-  const undo = () => {
-    if (!change) return;
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setChange(null);
-    void ble.selectTripModeSelection(change.from);
   };
 
   // No headlight badge here: the trip header's HeadlightIndicator is the one
   // headlight element, and it is an actual control. A second, non-interactive
   // light icon inside the mode button read as a control that wasn't one.
   return (
-    <>
-      <button
-        onClick={cycle}
-        className={`flex w-[4.75rem] shrink-0 self-stretch items-center justify-center rounded-2xl border active:scale-95 ${look.className} flex-col gap-1`}
-        aria-label={t(look.ariaKey)}
+    <button
+      onClick={cycle}
+      data-mode={selection}
+      className={`flex w-[4.75rem] shrink-0 self-stretch items-center justify-center rounded-2xl border active:scale-95 ${look.className} flex-col gap-1`}
+      aria-label={t(look.ariaKey)}
+    >
+      <CompactModeIcon selection={selection} />
+      <span
+        aria-hidden="true"
+        className="text-[11px] font-black uppercase leading-none tracking-wide text-text"
       >
-        <CompactModeIcon selection={selection} />
-        <span
-          aria-hidden="true"
-          className="text-[11px] font-black uppercase leading-none tracking-wide text-text"
-        >
-          {look.shortLabel}
-        </span>
-      </button>
-
-      {change && (
-        <div
-          role="status"
-          aria-live="assertive"
-          data-testid="mode-change-toast"
-          data-mode={change.to}
-          data-no-swipe
-          className={`fixed inset-x-4 top-[calc(env(safe-area-inset-top,0px)+4.5rem)] z-50 flex items-center gap-4 rounded-2xl border px-5 py-4 shadow-[0_16px_48px_rgba(0,0,0,0.5)] backdrop-blur-xl land:inset-x-auto land:left-[calc(5.75rem+env(safe-area-inset-left,0px))] land:top-16 land:w-[min(21rem,38vw)] ${
-            change.to === "race"
-              ? "border-warning/60 bg-[#3a2f12]/95"
-              : "border-surface-highest bg-surface/95"
-          }`}
-        >
-          <CompactModeIcon selection={change.to} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-              {t("super73.modeToast.title")}
-            </p>
-            <p
-              className={`text-2xl font-black uppercase tracking-wide ${
-                change.to === "race" ? "text-warning" : "text-text"
-              }`}
-            >
-              {SELECTION_NAME[change.to]}
-            </p>
-            {change.to === "race" && (
-              <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-warning">
-                <AlertTriangle size={12} aria-hidden />
-                {t("super73.modeToast.offRoadWarning")}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={undo}
-            aria-label={t("super73.modeToast.undoAria", { mode: SELECTION_NAME[change.from] })}
-            className="flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-surface-high px-4 text-sm font-bold text-text active:scale-95"
-          >
-            <Undo2 size={18} aria-hidden />
-            {t("super73.modeToast.undo")}
-          </button>
-        </div>
-      )}
-    </>
+        {look.shortLabel}
+      </span>
+    </button>
   );
 }

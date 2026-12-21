@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { BottomNav } from "./BottomNav";
 import { AnimatedOutlet } from "./AnimatedOutlet";
+import { RideInProgressPill } from "./RideInProgressPill";
 import { Super73Provider } from "@/components/Super73Provider";
 import { BatteryUsageRecorder } from "@/components/BatteryUsage";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
@@ -45,6 +46,7 @@ export function AppShell() {
             </PullToRefresh>
           </main>
           <BottomNav />
+          <RideInProgressPill />
         </div>
       </Super73Provider>
     </GpsTrackingProvider>

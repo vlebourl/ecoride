@@ -169,4 +169,35 @@ test.describe("same phone upright", () => {
     const startBox = (await start.boundingBox())!;
     expect(startBox.y).toBeGreaterThanOrEqual(map.y + map.height);
   });
+
+  // Winter gloves: the lights move out of the header into two big buttons in a
+  // row right above the map, which gives up the height.
+  test("riding with the bike puts big light buttons in a row just above the map", async ({
+    page,
+  }) => {
+    await page.unrouteAll();
+    await stubConnectedSuper73(page);
+    await page.goto("/trip", { waitUntil: "load" });
+    await expect(page.getByTestId("headlight-indicator")).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: /démarrer/i }).click();
+
+    const light = page.getByTestId("ride-headlight");
+    const flash = page.getByTestId("ride-flash");
+    await expect(light).toBeVisible({ timeout: 5000 });
+    await expect(page.getByTestId("headlight-indicator")).toBeHidden();
+
+    const tiles = (await page.getByTestId("tracking-tiles").boundingBox())!;
+    const map = (await page.getByTestId("tracking-map").boundingBox())!;
+    const lightBox = (await light.boundingBox())!;
+    const flashBox = (await flash.boundingBox())!;
+
+    for (const b of [lightBox, flashBox]) {
+      expect(b.y).toBeGreaterThanOrEqual(tiles.y + tiles.height - 1);
+      expect(b.y + b.height).toBeLessThanOrEqual(map.y + 1);
+      expect(b.height).toBeGreaterThanOrEqual(80);
+      expect(b.width).toBeGreaterThanOrEqual(150);
+    }
+    expect(Math.abs(lightBox.y - flashBox.y)).toBeLessThan(1);
+    expect(flashBox.x).toBeGreaterThan(lightBox.x + lightBox.width - 1);
+  });
 });

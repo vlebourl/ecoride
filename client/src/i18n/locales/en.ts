@@ -30,14 +30,11 @@ export const en: Record<TranslationKey, string> = {
   "trip.start.label": "Start",
   "trip.start.saving": "Saving…",
   "trip.manualButton": "Manual entry",
-  "trip.confirm.save": "Save this trip?",
-  "trip.confirm.abandon": "Abandon this trip? The data will be lost.",
   "trip.offline.savedLocally": "Trip saved offline. It will be sent automatically.",
   "trip.errors.saveRejected": "Trip rejected by the server. Check the times and try again.",
   "trip.errors.queueFailed": "Could not save locally. Keep this page open and try again.",
 
   "trip.dashboard.pausedAria": "Trip paused",
-  "trip.dashboard.pausedLabel": "PAUSED",
   "trip.dashboard.pausedUnit": "paused",
   "trip.dashboard.speedUnit": "km/h",
   "trip.dashboard.km": "km",
@@ -58,6 +55,13 @@ export const en: Record<TranslationKey, string> = {
   "trip.controls.interruptAria": "Pause the trip",
   "trip.controls.openInterruptMenuAria": "Open the interrupt menu",
 
+  "trip.outcome.savedTitle": "Trip saved",
+  "trip.outcome.dismissAria": "Close",
+  "trip.outcome.badgeOne": "New badge: {{badge}}",
+  "trip.outcome.badgesMany": "New badge: {{badge}} and {{count}} more",
+  "trip.outcome.tooShortTitle": "Trip too short, not saved",
+  "trip.outcome.tooShortBody": "The automatically started trip ended after {{km}} km.",
+  "trip.outcome.saveAnyway": "Save anyway",
   "trip.interrupt.dialogAria": "Trip interrupt menu",
   "trip.interrupt.title": "Trip paused",
   "trip.interrupt.subtitle": "Resume, save or abandon this trip.",
@@ -65,6 +69,8 @@ export const en: Record<TranslationKey, string> = {
   "trip.interrupt.resume": "Resume",
   "trip.interrupt.save": "Save",
   "trip.interrupt.abandon": "Abandon",
+  "trip.interrupt.abandonConfirm": "Yes, abandon",
+  "trip.interrupt.abandonConfirmHint": "This trip will be lost",
   "trip.interrupt.tooShort": "Distance too short to save",
 
   "trip.stopped.title": "Trip finished",
@@ -95,7 +101,7 @@ export const en: Record<TranslationKey, string> = {
 
   "trip.gps.denied": "GPS denied",
   "trip.gps.unavailable": "GPS unavailable",
-  "trip.gps.waiting": "GPS…",
+  "trip.gps.waiting": "Finding GPS",
   "trip.gps.precise": "Precise",
   "trip.gps.medium": "Medium",
   "trip.gps.low": "Low",
@@ -110,17 +116,18 @@ export const en: Record<TranslationKey, string> = {
   "vehicle.bleUnsupported.body": "On iOS, use Bluefy. On desktop, use Chrome.",
   "vehicle.connection.title": "Connection & Mode",
 
-  "vehicle.autoMode.title": "Auto mode during trip",
+  "vehicle.autoMode.title": "Automatic mode",
   "vehicle.autoMode.subtitle":
-    "Switches to Off-Road at low speed and to EPAC at higher speed during a trip.",
+    "During a trip: Off-Road when you ride slowly, EPAC as soon as you speed up.",
+  "vehicle.autoMode.toggleLabel": "Change mode with speed",
+  "vehicle.autoMode.lowLabel": "Off-Road up to",
+  "vehicle.autoMode.highLabel": "EPAC from",
+  "vehicle.defaults.mode": "Mode on connect",
+  "vehicle.defaults.subtitle": "Set as soon as the bike connects.",
+  "vehicle.defaults.invalidThresholds": "The Off-Road speed must be lower than the EPAC speed.",
   "vehicle.autoMode.savedBadge": "Saved",
-  "vehicle.autoMode.toggleLabel": "Auto mode based on speed",
-  "vehicle.autoMode.toggleHint":
-    "Current hysteresis: Off-Road at 10 km/h or less, EPAC at 17 km/h or more.",
   "vehicle.autoMode.disableAria": "Disable auto mode",
   "vehicle.autoMode.enableAria": "Enable auto mode",
-  "vehicle.autoMode.saving": "Saving…",
-  "vehicle.autoMode.save": "Save auto mode",
 
   "vehicle.autoTrip.title": "Automatic trip",
   "vehicle.autoTrip.subtitle":
@@ -135,17 +142,6 @@ export const en: Record<TranslationKey, string> = {
   "vehicle.odometerDistance.toggleLabel": "Use the bike's odometer",
   "vehicle.odometerDistance.toggleHint":
     "On stretches of {{minKm}} km or more where bike and GPS agree; otherwise GPS is kept. This setting stays on this phone.",
-
-  "vehicle.defaults.title": "Default settings",
-  "vehicle.defaults.subtitle": "Applied automatically on connection.",
-  "vehicle.defaults.mode": "Mode",
-  "vehicle.defaults.thresholdsTitle": "Auto mode thresholds",
-  "vehicle.defaults.thresholdsHint": "Mode switch based on speed",
-  "vehicle.defaults.thresholdsExplain":
-    "Off-Road if speed ≤ low threshold, EPAC if speed ≥ high threshold.",
-  "vehicle.defaults.invalidThresholds":
-    "The Off-Road threshold must be strictly lower than the EPAC threshold.",
-  "vehicle.defaults.save": "Save settings",
 
   "vehicle.assist.title": "Assist level",
   "vehicle.lights.title": "Lights",
@@ -572,15 +568,16 @@ export const en: Record<TranslationKey, string> = {
   "shared.nav.profile": "Profile",
   "shared.pageHeader.back": "Back",
 
+  "bikeCard.lightOn": "Light on",
+  "bikeCard.lightOff": "Light off",
+  "bikeCard.openVehicleAria": "Open Super73 settings",
+  "ride.inProgress": "Trip in progress",
+  "ride.inProgressAria": "Trip in progress: back to the trip screen",
   "super73.compact.disconnectedAria": "Super73 disconnected",
   "super73.compact.connectingAria": "Connecting to Super73",
   "super73.compact.modeAuto": "Auto mode",
   "super73.compact.modeEpac": "EPAC mode",
   "super73.compact.modeOffRoad": "Off-Road mode",
-  "super73.modeToast.title": "Bike mode",
-  "super73.modeToast.offRoadWarning": "Not allowed on public roads",
-  "super73.modeToast.undo": "Undo",
-  "super73.modeToast.undoAria": "Back to {{mode}} mode",
   "super73.headlight.turnOn": "Turn headlight on",
   "super73.headlight.turnOff": "Turn headlight off",
   "super73.headlight.flash": "Flash headlight",
@@ -617,6 +614,7 @@ export const en: Record<TranslationKey, string> = {
   "trip.rangeAlert.message":
     "{{range}} km of range for {{remaining}} km to go: the battery may not last.",
   "trip.rangeAlert.switchToEco": "Switch to eco",
+  "trip.navigation.clearAria": "Remove destination",
   "trip.navigation.clear": "Clear",
   "trip.navigation.search.placeholder": "Where to?",
   "trip.navigation.search.button": "Search",

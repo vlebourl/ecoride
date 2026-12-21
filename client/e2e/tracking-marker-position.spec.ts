@@ -20,6 +20,12 @@ test("tracking camera keeps the rider anchored toward the bottom", async ({ page
   const map = page.locator('[data-testid="tracking-map"]');
   await expect(map).toBeVisible({ timeout: 5000 });
 
-  await expect(map).toHaveAttribute("data-camera-padding-top", "200");
+  // 45 % of the map's own height, so the rider sits as low in a short map (bike
+  // dashboard, sideways phone) as in a tall one (critique F27).
+  await expect(async () => {
+    const height = (await map.boundingBox())!.height;
+    const top = Number(await map.getAttribute("data-camera-padding-top"));
+    expect(Math.abs(top - height * 0.45)).toBeLessThanOrEqual(2);
+  }).toPass({ timeout: 5000 });
   await expect(map).toHaveAttribute("data-camera-padding-bottom", "0");
 });

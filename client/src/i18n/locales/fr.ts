@@ -28,15 +28,12 @@ export const fr = {
   "trip.start.label": "Démarrer",
   "trip.start.saving": "Enregistrement...",
   "trip.manualButton": "Saisie manuelle",
-  "trip.confirm.save": "Enregistrer ce trajet ?",
-  "trip.confirm.abandon": "Abandonner ce trajet ? Les données seront perdues.",
   "trip.offline.savedLocally": "Trajet sauvegardé hors-ligne. Il sera envoyé automatiquement.",
   "trip.errors.saveRejected": "Trajet refusé par le serveur. Vérifiez les horaires et réessayez.",
   "trip.errors.queueFailed":
     "Enregistrement local impossible. Gardez cette page ouverte et réessayez.",
 
   "trip.dashboard.pausedAria": "Trajet en pause",
-  "trip.dashboard.pausedLabel": "PAUSÉ",
   "trip.dashboard.pausedUnit": "en pause",
   "trip.dashboard.speedUnit": "km/h",
   "trip.dashboard.km": "km",
@@ -57,6 +54,13 @@ export const fr = {
   "trip.controls.interruptAria": "Interrompre le trajet",
   "trip.controls.openInterruptMenuAria": "Ouvrir le menu d'interruption",
 
+  "trip.outcome.savedTitle": "Trajet enregistré",
+  "trip.outcome.dismissAria": "Fermer",
+  "trip.outcome.badgeOne": "Nouveau badge : {{badge}}",
+  "trip.outcome.badgesMany": "Nouveau badge : {{badge}} et {{count}} autres",
+  "trip.outcome.tooShortTitle": "Trajet trop court, non enregistré",
+  "trip.outcome.tooShortBody": "Le trajet démarré automatiquement s'est arrêté après {{km}} km.",
+  "trip.outcome.saveAnyway": "Enregistrer quand même",
   "trip.interrupt.dialogAria": "Menu d'interruption du trajet",
   "trip.interrupt.title": "Trajet interrompu",
   "trip.interrupt.subtitle": "Reprendre, enregistrer ou abandonner ce trajet.",
@@ -64,6 +68,8 @@ export const fr = {
   "trip.interrupt.resume": "Reprendre",
   "trip.interrupt.save": "Enregistrer",
   "trip.interrupt.abandon": "Abandonner",
+  "trip.interrupt.abandonConfirm": "Oui, abandonner",
+  "trip.interrupt.abandonConfirmHint": "Le trajet sera perdu",
   "trip.interrupt.tooShort": "Distance trop courte pour enregistrer",
 
   "trip.stopped.title": "Trajet terminé",
@@ -94,7 +100,7 @@ export const fr = {
 
   "trip.gps.denied": "GPS refusé",
   "trip.gps.unavailable": "GPS indisponible",
-  "trip.gps.waiting": "GPS...",
+  "trip.gps.waiting": "Recherche GPS",
   "trip.gps.precise": "Précis",
   "trip.gps.medium": "Moyen",
   "trip.gps.low": "Faible",
@@ -109,17 +115,19 @@ export const fr = {
   "vehicle.bleUnsupported.body": "Sur iOS, utilisez Bluefy. Sur desktop, utilisez Chrome.",
   "vehicle.connection.title": "Connexion & Mode",
 
-  "vehicle.autoMode.title": "Mode auto en trajet",
+  "vehicle.autoMode.title": "Mode automatique",
   "vehicle.autoMode.subtitle":
-    "Passe en Off-Road à basse vitesse et en EPAC à vitesse plus élevée pendant un trajet.",
+    "Pendant un trajet : Off-Road quand vous roulez lentement, EPAC dès que vous accélérez.",
+  "vehicle.autoMode.toggleLabel": "Changer de mode selon la vitesse",
+  "vehicle.autoMode.lowLabel": "Off-Road jusqu'à",
+  "vehicle.autoMode.highLabel": "EPAC à partir de",
+  "vehicle.defaults.mode": "Mode au démarrage",
+  "vehicle.defaults.subtitle": "Mis en place dès que le vélo se connecte.",
+  "vehicle.defaults.invalidThresholds":
+    "La vitesse Off-Road doit être plus basse que la vitesse EPAC.",
   "vehicle.autoMode.savedBadge": "Sauvé",
-  "vehicle.autoMode.toggleLabel": "Mode auto selon la vitesse",
-  "vehicle.autoMode.toggleHint":
-    "Hystérésis actuelle: Off-Road à 10 km/h ou moins, EPAC à 17 km/h ou plus.",
   "vehicle.autoMode.disableAria": "Désactiver le mode auto",
   "vehicle.autoMode.enableAria": "Activer le mode auto",
-  "vehicle.autoMode.saving": "Sauvegarde...",
-  "vehicle.autoMode.save": "Enregistrer le mode auto",
 
   "vehicle.autoTrip.title": "Trajet automatique",
   "vehicle.autoTrip.subtitle":
@@ -134,17 +142,6 @@ export const fr = {
   "vehicle.odometerDistance.toggleLabel": "Utiliser l'odomètre du vélo",
   "vehicle.odometerDistance.toggleHint":
     "Sur les tronçons de {{minKm}} km ou plus où vélo et GPS sont cohérents ; sinon le GPS est gardé. Réglage propre à ce téléphone.",
-
-  "vehicle.defaults.title": "Réglages par défaut",
-  "vehicle.defaults.subtitle": "Appliqués automatiquement à la connexion.",
-  "vehicle.defaults.mode": "Mode",
-  "vehicle.defaults.thresholdsTitle": "Seuils mode auto",
-  "vehicle.defaults.thresholdsHint": "Bascule de mode selon la vitesse",
-  "vehicle.defaults.thresholdsExplain":
-    "Off-Road si vitesse ≤ seuil bas, EPAC si vitesse ≥ seuil haut.",
-  "vehicle.defaults.invalidThresholds":
-    "Le seuil Off-Road doit être strictement inférieur au seuil EPAC.",
-  "vehicle.defaults.save": "Enregistrer les réglages",
 
   "vehicle.assist.title": "Niveau d'assistance",
   "vehicle.lights.title": "Lumières",
@@ -576,15 +573,16 @@ export const fr = {
   "shared.nav.profile": "Profil",
   "shared.pageHeader.back": "Retour",
 
+  "bikeCard.lightOn": "Phare allumé",
+  "bikeCard.lightOff": "Phare éteint",
+  "bikeCard.openVehicleAria": "Ouvrir les réglages du Super73",
+  "ride.inProgress": "Trajet en cours",
+  "ride.inProgressAria": "Trajet en cours : revenir à l'écran de trajet",
   "super73.compact.disconnectedAria": "Super73 déconnecté",
   "super73.compact.connectingAria": "Connexion Super73 en cours",
   "super73.compact.modeAuto": "Mode Auto",
   "super73.compact.modeEpac": "Mode EPAC",
   "super73.compact.modeOffRoad": "Mode Off-Road",
-  "super73.modeToast.title": "Mode du vélo",
-  "super73.modeToast.offRoadWarning": "Non autorisé sur route ouverte",
-  "super73.modeToast.undo": "Annuler",
-  "super73.modeToast.undoAria": "Revenir au mode {{mode}}",
   "super73.headlight.turnOn": "Allumer le phare",
   "super73.headlight.turnOff": "Éteindre le phare",
   "super73.headlight.flash": "Appel de phares",
@@ -621,6 +619,7 @@ export const fr = {
   "trip.rangeAlert.message":
     "Autonomie {{range}} km pour {{remaining}} km restants : la batterie risque de ne pas suffire.",
   "trip.rangeAlert.switchToEco": "Passer en eco",
+  "trip.navigation.clearAria": "Retirer la destination",
   "trip.navigation.clear": "Effacer",
   "trip.navigation.search.placeholder": "Où allez-vous ?",
   "trip.navigation.search.button": "Rechercher",

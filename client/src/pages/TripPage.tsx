@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { Link } from "react-router";
 import { AlertTriangle, BluetoothOff, LocateFixed } from "lucide-react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { useCreateTrip, useProfile, useTripPresets } from "@/hooks/queries";
@@ -20,6 +21,9 @@ import { InterruptMenu } from "@/components/trip/InterruptMenu";
 import { TrackingControls } from "@/components/trip/TrackingControls";
 import { TripIdleActions } from "@/components/trip/TripIdleActions";
 import { TripMapCanvas } from "@/components/trip/TripMapCanvas";
+import { TripOutcomeCard, type TripOutcome } from "@/components/trip/TripOutcomeCard";
+import { BikeStatusCard } from "@/components/BikeStatusCard";
+import { useElementHeight } from "@/hooks/useElementHeight";
 import { useSessionRecovery } from "@/hooks/useSessionRecovery";
 import { useManualTrip } from "@/hooks/useManualTrip";
 import { useMapCamera } from "@/hooks/useMapCamera";
@@ -47,7 +51,11 @@ type TripState = "idle" | "tracking" | "stopped" | "manual";
 
 const DEFAULT_CENTER: [number, number] = [48.8566, 2.3522]; // Paris
 const MAP_STYLE = "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
-const TRACKING_CAMERA_PADDING = { top: 200, bottom: 0, left: 0, right: 0 };
+// The rider sits low in the tracking map so more of the road ahead shows. As a
+// share of the map's height, not a fixed 200 px: the map is much shorter with
+// the bike dashboard or a sideways phone (critique F27).
+const TRACKING_CAMERA_TOP_SHARE = 0.45;
+const TRACKING_CAMERA_FALLBACK_TOP = 200;
 
 function extractApiErrorMessage(error: ApiError): string | null {
   const body = error.body.trim();
@@ -74,6 +82,18 @@ export function TripPage() {
   );
   const [idleAccuracy, setIdleAccuracy] = useState<number | null>(null);
   const [interruptMenuOpen, setInterruptMenuOpen] = useState(false);
+  const [outcome, setOutcome] = useState<TripOutcome | null>(null);
+  const shortSessionRef = useRef<TrackingSession | null>(null);
+  const [trackingMapBox, setTrackingMapBox] = useState<HTMLDivElement | null>(null);
+  const trackingMapHeight = useElementHeight(trackingMapBox);
+  const cameraPaddingTop =
+    trackingMapHeight != null
+      ? Math.round(trackingMapHeight * TRACKING_CAMERA_TOP_SHARE)
+      : TRACKING_CAMERA_FALLBACK_TOP;
+  const trackingCameraPadding = useMemo(
+    () => ({ top: cameraPaddingTop, bottom: 0, left: 0, right: 0 }),
+    [cameraPaddingTop],
+  );
   const trackingMapRef = useRef<MapRef>(null);
   const idleMapRef = useRef<MapRef>(null);
   const createTrip = useCreateTrip();
@@ -166,7 +186,7 @@ export function TripPage() {
   const trackingCamera = useMapCamera(trackingMapRef, currentPos, {
     bearing: isPov ? gps.state.heading : 0,
     pitch: isPov ? 45 : 0,
-    padding: TRACKING_CAMERA_PADDING,
+    padding: trackingCameraPadding,
     enabled: uiState === "tracking" && isTrackingMapFollowing,
   });
   const idleCamera = useMapCamera(idleMapRef, currentPos, {
@@ -282,8 +302,9 @@ export function TripPage() {
         recovery.setSessionPersistFailed(!setStoppedSession(session));
       }
       createTrip.mutate(tripData, {
-        onSuccess: () => {
+        onSuccess: (result) => {
           setSaveError("");
+          setOutcome({ kind: "saved", trip: result.trip, newBadges: result.newBadges });
           clearStoppedSession();
           recovery.setPendingBackup(null);
           setUiState("idle");
@@ -321,6 +342,7 @@ export function TripPage() {
     setIsTrackingMapFollowing(true);
     recovery.setSessionPersistFailed(false);
     setInterruptMenuOpen(false);
+    setOutcome(null);
     recovery.setPendingBackup(null);
     recovery.clearSession();
     gps.start();
@@ -374,10 +396,6 @@ export function TripPage() {
     navigation.clearRoute();
   }, [gps, recovery, navigation]);
 
-  const handleAbandonFromInterrupt = useCallback(() => {
-    if (window.confirm("Abandonner ce trajet ? Les donn\u00e9es seront perdues.")) discardTrip();
-  }, [discardTrip]);
-
   // Auto start/stop from the bike's Bluetooth link (see lib/auto-trip.ts).
   const handleAutoStart = useCallback(() => {
     if (uiState === "idle" && !createTrip.isPending) startTracking();
@@ -387,12 +405,30 @@ export function TripPage() {
     (end: AutoTripEnd) => {
       if (uiState !== "tracking") return;
       const session = endSessionAtLastMovement(gps.stop(), end);
-      if (isAutoTripWorthSaving(session, end)) finishTrip(session);
-      else discardTrip();
+      if (isAutoTripWorthSaving(session, end)) {
+        finishTrip(session);
+        return;
+      }
+      discardTrip();
+      // Say so instead of dropping the trip silently (critique F12).
+      shortSessionRef.current = session;
+      setOutcome({
+        kind: "tooShort",
+        distanceKm: session.distanceKm,
+        canSaveAnyway: session.distanceKm >= 0.01,
+      });
     },
     [uiState, gps, finishTrip, discardTrip],
   );
   useAutoTripHandlers(handleAutoStart, handleAutoStop);
+
+  const dismissOutcome = useCallback(() => setOutcome(null), []);
+  const saveShortTripAnyway = useCallback(() => {
+    const session = shortSessionRef.current;
+    shortSessionRef.current = null;
+    setOutcome(null);
+    if (session) finishTrip(session);
+  }, [finishTrip]);
 
   const handleRestore = useCallback(() => {
     recovery.handleRestore(() => {
@@ -429,16 +465,20 @@ export function TripPage() {
             <div className="flex items-center gap-2">
               {/* While riding, battery and range live in the dashboard's big tile. */}
               {uiState !== "tracking" && (
-                <BatteryIndicator
-                  percent={ble.batteryPercent}
-                  rangeKm={learnedRangeKm ?? ble.rangeKm}
-                  learned={learnedRangeKm !== null}
-                />
+                <Link
+                  to="/vehicle"
+                  aria-label={t("bikeCard.openVehicleAria")}
+                  className="rounded-lg active:scale-95"
+                >
+                  <BatteryIndicator
+                    percent={ble.batteryPercent}
+                    rangeKm={learnedRangeKm ?? ble.rangeKm}
+                    learned={learnedRangeKm !== null}
+                  />
+                </Link>
               )}
-              {/* Sideways phone while riding: the lights get their own tall column. */}
-              <div
-                className={`flex items-center gap-2 ${uiState === "tracking" ? "land:hidden" : ""}`}
-              >
+              {/* While riding, the lights move to big buttons beside the map. */}
+              <div className={`flex items-center gap-2 ${uiState === "tracking" ? "hidden" : ""}`}>
                 <HeadlightIndicator />
               </div>
             </div>
@@ -503,6 +543,12 @@ export function TripPage() {
           className="contents land:col-start-3 land:row-start-1 land:flex land:min-h-0 land:flex-col land:overflow-y-auto"
           data-testid="trip-panel-top"
         >
+          {/* Sideways phone before a ride: the bike's state fills the empty
+              space above the actions (critique F19). */}
+          {uiState === "idle" && profileData?.user?.super73Enabled && (
+            <BikeStatusCard className="mx-6 mt-3 hidden land:block" />
+          )}
+
           {/* === TRACKING MODE: dashboard first, map below === */}
           {uiState === "tracking" && (
             <>
@@ -547,11 +593,13 @@ export function TripPage() {
           )}
         </div>
 
-        {/* Landscape ride, bike connected: headlight and flash as a tall column
-            between the map and the dashboard. Portrait keeps them in the header. */}
+        {/* Ride with the bike connected: headlight and flash as big buttons, sized
+            for winter gloves. Portrait: a row between the dashboard and the map
+            (the map gives up the height). Sideways: a tall column between map
+            and dashboard. */}
         {uiState === "tracking" && s73Connected && (
           <div
-            className="hidden land:col-start-2 land:row-span-2 land:row-start-1 land:flex land:w-24 land:flex-col land:gap-3 land:py-3 land:pl-3"
+            className="flex h-24 shrink-0 gap-3 px-6 pb-3 land:col-start-2 land:row-span-2 land:row-start-1 land:h-auto land:w-24 land:flex-col land:px-0 land:pt-3 land:pb-3 land:pl-3"
             data-testid="ride-light-column"
           >
             <HeadlightIndicator variant="tall" />
@@ -560,12 +608,13 @@ export function TripPage() {
 
         {uiState === "tracking" && (
           <div
+            ref={setTrackingMapBox}
             className="relative min-h-0 flex-1 overflow-hidden land:col-start-1 land:row-span-2 land:row-start-1"
             data-testid="tracking-map"
             data-heading={gps.state.heading ?? 0}
             data-map-orientation={orientation}
-            data-camera-padding-top={TRACKING_CAMERA_PADDING.top}
-            data-camera-padding-bottom={TRACKING_CAMERA_PADDING.bottom}
+            data-camera-padding-top={trackingCameraPadding.top}
+            data-camera-padding-bottom={trackingCameraPadding.bottom}
           >
             <TripMapCanvas
               mapRef={trackingMapRef}
@@ -664,19 +713,13 @@ export function TripPage() {
               elapsed={elapsed}
               formatTime={formatTime}
               onAbandon={() => {
-                if (window.confirm(t("trip.confirm.abandon"))) {
-                  recovery.setPendingBackup(null);
-                  clearStoppedSession();
-                  setUiState("idle");
-                  recovery.clearSession();
-                  gps.reset();
-                }
+                recovery.setPendingBackup(null);
+                clearStoppedSession();
+                setUiState("idle");
+                recovery.clearSession();
+                gps.reset();
               }}
-              onSave={() => {
-                if (window.confirm(t("trip.confirm.save"))) {
-                  handleSaveTrip(distance, elapsed, recovery.sessionRef.current);
-                }
-              }}
+              onSave={() => handleSaveTrip(distance, elapsed, recovery.sessionRef.current)}
               isSaving={createTrip.isPending}
               sessionPersistFailed={recovery.sessionPersistFailed}
               saveError={saveError}
@@ -705,6 +748,14 @@ export function TripPage() {
               }}
               isSaving={createTrip.isPending}
               saveError={saveError}
+            />
+          )}
+
+          {uiState === "idle" && outcome && (
+            <TripOutcomeCard
+              outcome={outcome}
+              onDismiss={dismissOutcome}
+              onSaveAnyway={saveShortTripAnyway}
             />
           )}
 
@@ -737,8 +788,8 @@ export function TripPage() {
                 <InterruptMenu
                   onResume={handleResumeFromInterrupt}
                   onStop={handleStopFromInterrupt}
-                  onAbandon={handleAbandonFromInterrupt}
-                  onClose={() => setInterruptMenuOpen(false)}
+                  onAbandon={discardTrip}
+                  onClose={handleResumeFromInterrupt}
                   canStop={distance >= 0.01}
                 />
               )}

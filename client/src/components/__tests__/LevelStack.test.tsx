@@ -27,4 +27,16 @@ describe("LevelStack", () => {
     );
     expect(filledCount(container)).toBe(4);
   });
+
+  // Numbered rounded cells read as four buttons (critique F11): the level is one
+  // large numeral and the bars carry no digits.
+  it("reads as a meter: one numeral for the level, bars without digits", () => {
+    const { container, getByText } = render(
+      <LevelStack level={3} activeColor="bg-primary" label="Assist" ariaLabel="Assist 3/4" />,
+    );
+    expect(getByText("3")).toBeTruthy();
+    const bars = [...container.querySelectorAll("[data-filled]")];
+    expect(bars).toHaveLength(4);
+    expect(bars.every((bar) => bar.textContent === "")).toBe(true);
+  });
 });

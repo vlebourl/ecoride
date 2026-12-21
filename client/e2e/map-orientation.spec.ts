@@ -66,9 +66,9 @@ test("map orientation toggles between POV and north-up and persists across reloa
 
   // Cleanly end the trip before reloading so the app lands on the idle screen on reload.
   // (Clearing localStorage alone races with the tracking backup interval.)
-  page.on("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Interrompre" }).click();
   await page.getByRole("button", { name: "Abandonner" }).click();
+  await page.getByRole("button", { name: /Oui, abandonner/ }).click();
   await expect(page.getByText("Démarrer")).toBeVisible({ timeout: 5000 });
 
   await page.reload({ waitUntil: "load" });

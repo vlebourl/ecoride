@@ -34,7 +34,7 @@ export function RangeAlert({
         <button
           type="button"
           onClick={onSwitchToEco}
-          className="min-h-11 shrink-0 rounded-lg bg-danger px-3 font-semibold text-white active:scale-95"
+          className="min-h-11 shrink-0 rounded-lg bg-danger-fill px-3 font-semibold text-white active:scale-95"
         >
           {t("trip.rangeAlert.switchToEco")}
         </button>

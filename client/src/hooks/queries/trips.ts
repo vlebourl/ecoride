@@ -3,7 +3,7 @@ import type {
   CreateTripRequest,
   CreateTripPresetFromTripRequest,
 } from "@ecoride/shared/api-contracts";
-import type { Trip, TripPreset } from "@ecoride/shared/types";
+import type { BadgeId, Trip, TripPreset } from "@ecoride/shared/types";
 import { apiFetch } from "@/lib/api";
 
 export function useTrip(tripId: string | null) {
@@ -78,10 +78,13 @@ export function useCreateTrip() {
 
   return useMutation({
     mutationFn: (data: CreateTripRequest) =>
-      apiFetch<{ ok: boolean; data: { trip: Trip } }>("/trips", {
+      apiFetch<{ ok: boolean; data: { trip: Trip; newBadges?: BadgeId[] } }>("/trips", {
         method: "POST",
         body: JSON.stringify(data),
-      }).then((response) => response.data.trip),
+      }).then((response) => ({
+        trip: response.data.trip,
+        newBadges: response.data.newBadges ?? [],
+      })),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["trips"] });
       queryClient.invalidateQueries({ queryKey: ["stats"] });

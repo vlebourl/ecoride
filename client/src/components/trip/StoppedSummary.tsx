@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AlertTriangle, CloudOff } from "lucide-react";
 import { useT } from "@/i18n/provider";
 
@@ -25,6 +26,8 @@ export function StoppedSummary({
   saveError,
 }: StoppedSummaryProps) {
   const t = useT();
+  // Two taps to throw a trip away, in the card itself (critique F17).
+  const [confirmingAbandon, setConfirmingAbandon] = useState(false);
   return (
     <div className="space-y-4 px-6 pb-4" data-no-swipe>
       <div className="rounded-xl bg-surface-container p-6">
@@ -51,13 +54,17 @@ export function StoppedSummary({
         </div>
         <div className="mt-6 flex gap-3">
           <button
-            onClick={onAbandon}
+            type="button"
+            onClick={confirmingAbandon ? onAbandon : () => setConfirmingAbandon(true)}
             disabled={isSaving}
-            className="flex-1 rounded-xl bg-surface-high py-4 text-sm font-bold text-text-muted active:scale-95"
+            className={`flex-1 rounded-xl py-4 text-sm font-bold active:scale-95 ${
+              confirmingAbandon ? "bg-danger-fill text-white" : "bg-surface-high text-text-muted"
+            }`}
           >
-            {t("trip.stopped.abandon")}
+            {confirmingAbandon ? t("trip.interrupt.abandonConfirm") : t("trip.stopped.abandon")}
           </button>
           <button
+            type="button"
             onClick={onSave}
             disabled={isSaving || distance < 0.01}
             title={distance < 0.01 ? t("trip.stopped.tooShortTitle") : undefined}

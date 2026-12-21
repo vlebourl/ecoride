@@ -121,4 +121,53 @@ describe("TripPage interrupt finish flow", () => {
     expect(mutateMock).toHaveBeenCalledOnce();
     expect(confirmSpy).not.toHaveBeenCalledWith("Enregistrer ce trajet ?");
   });
+
+  // Closing the sheet without choosing used to leave the trip paused, with GPS
+  // off, while the rider rode on (critique F14).
+  it("resumes the ride when the sheet is closed without a choice", async () => {
+    renderTripPage();
+    await waitFor(() => expect(screen.getByText("Interrompre")).toBeTruthy());
+
+    fireEvent.click(screen.getByText("Interrompre"));
+    expect(pauseMock).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole("button", { name: "Fermer le menu d'interruption" }));
+    expect(resumeMock).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("abandons from the sheet in two in-app taps, with no browser confirm", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm");
+    renderTripPage();
+    await waitFor(() => expect(screen.getByText("Interrompre")).toBeTruthy());
+
+    fireEvent.click(screen.getByText("Interrompre"));
+    fireEvent.click(screen.getByRole("button", { name: "Abandonner" }));
+    expect(resetMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Oui, abandonner/ }));
+
+    expect(resetMock).toHaveBeenCalledOnce();
+    expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  // The save used to land on the idle screen with nothing said (critique F6).
+  it("shows what the saved trip earned once the server confirms it", async () => {
+    mutateMock.mockImplementation((_data, options) =>
+      options.onSuccess({
+        trip: { distanceKm: 1.23, co2SavedKg: 0.2, moneySavedEur: 0.15 },
+        newBadges: ["first_trip"],
+      }),
+    );
+    renderTripPage();
+    await waitFor(() => expect(screen.getByText("Interrompre")).toBeTruthy());
+
+    fireEvent.click(screen.getByText("Interrompre"));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    const card = await screen.findByTestId("trip-outcome");
+    expect(card.dataset.kind).toBe("saved");
+    expect(card.textContent).toContain("Trajet enregistré");
+    expect(card.textContent).toContain("0.15");
+    expect(screen.getByTestId("trip-outcome-badge").textContent).toContain("Premier trajet");
+  });
 });

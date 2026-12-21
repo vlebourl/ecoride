@@ -44,7 +44,7 @@ export function BottomNav() {
                   aria-hidden="true"
                 />
               </span>
-              <span className="max-w-[56px] truncate text-center text-[10px] font-bold uppercase tracking-wider sm:max-w-none sm:text-xs sm:tracking-widest land:max-w-[60px] land:text-[10px] land:tracking-wider">
+              <span className="max-w-[76px] truncate text-center text-[11px] font-bold uppercase tracking-wide sm:max-w-none sm:text-xs sm:tracking-widest land:max-w-[72px] land:text-[11px] land:tracking-wide">
                 {t(labelKey)}
               </span>
             </>

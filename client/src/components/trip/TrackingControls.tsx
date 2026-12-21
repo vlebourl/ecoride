@@ -16,7 +16,7 @@ export function TrackingControls({ isPaused, onInterrupt, super73Enabled }: Trac
       <button
         onClick={onInterrupt}
         className={`flex min-w-0 flex-1 items-center justify-center gap-4 rounded-xl py-6 land:gap-2 shadow-[0px_20px_40px_rgba(0,0,0,0.4)] active:scale-95 ${
-          isPaused ? "bg-warning/20" : "bg-danger"
+          isPaused ? "bg-warning/20" : "bg-danger-fill"
         }`}
         aria-label={
           isPaused ? t("trip.controls.openInterruptMenuAria") : t("trip.controls.interruptAria")

@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import { MapCacheRow } from "../MapCacheRow";
 import { I18nProvider } from "@/i18n/provider";
 
@@ -52,8 +52,6 @@ describe("MapCacheRow", () => {
         return true;
       },
     });
-    window.confirm = () => true;
-
     renderRow();
 
     await waitFor(() => {
@@ -62,6 +60,11 @@ describe("MapCacheRow", () => {
 
     const clearBtn = screen.getByRole("button", { name: /Vider le cache/ });
     fireEvent.click(clearBtn);
+
+    // In-app confirmation instead of window.confirm (critique F14).
+    const dialog = screen.getByRole("dialog", { name: "Vider le cache des cartes hors-ligne ?" });
+    expect(deleteSpy).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Vider le cache" }));
 
     await waitFor(() => {
       expect(deleteSpy).toHaveBeenCalledWith("ecoride-map-tiles-v1");
@@ -83,5 +86,50 @@ describe("MapCacheRow", () => {
     await waitFor(() => {
       expect(screen.getByText(/1 tuile en cache/)).toBeTruthy();
     });
+  });
+
+  it("cancelling the confirmation keeps the cache", async () => {
+    const deleteSpy = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal("caches", {
+      keys: async () => ["ecoride-map-tiles-v1"],
+      open: async () => ({
+        keys: async () => [{} as unknown as Request, {} as unknown as Request],
+      }),
+      delete: deleteSpy,
+    });
+    const confirmSpy = vi.spyOn(window, "confirm");
+
+    renderRow();
+    await waitFor(() => expect(screen.getByText(/2 tuiles en cache/)).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: /Vider le cache/ }));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(deleteSpy).not.toHaveBeenCalled();
+    expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows a French error when clearing fails", async () => {
+    vi.stubGlobal("caches", {
+      keys: async () => ["ecoride-map-tiles-v1"],
+      open: async () => ({ keys: async () => [{} as unknown as Request] }),
+      delete: async () => {
+        throw new Error("QuotaExceededError: internal");
+      },
+    });
+
+    renderRow();
+    await waitFor(() => expect(screen.getByText(/1 tuile en cache/)).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: /Vider le cache/ }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Vider le cache" }),
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Impossible de vider le cache. Réessayez.",
+    );
+    expect(screen.queryByText(/QuotaExceededError/)).toBeNull();
   });
 });

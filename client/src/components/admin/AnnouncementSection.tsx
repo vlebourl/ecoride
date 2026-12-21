@@ -21,7 +21,7 @@ export function AnnouncementSection() {
     <section className="space-y-4">
       <div className="flex items-center gap-2">
         <Megaphone size={18} className="text-primary-light" />
-        <h3 className="text-sm font-bold uppercase tracking-widest text-text-dim">
+        <h3 className="text-sm font-bold uppercase tracking-widest text-text-muted">
           {t("admin.announcements.title")}
         </h3>
       </div>
@@ -51,7 +51,7 @@ export function AnnouncementSection() {
           placeholder={t("admin.announcements.titlePlaceholder")}
           required
           maxLength={100}
-          className="w-full rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-dim focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
         <textarea
           value={body}
@@ -60,14 +60,14 @@ export function AnnouncementSection() {
           required
           maxLength={500}
           rows={2}
-          className="w-full resize-none rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-dim focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full resize-none rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
         <input
           type="text"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder={t("admin.announcements.urlPlaceholder")}
-          className="w-full rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-dim focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full rounded-lg bg-surface-high p-3 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
         <button
           type="submit"
@@ -99,7 +99,7 @@ export function AnnouncementSection() {
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-bold text-text">{a.title}</p>
                   {a.active && (
-                    <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] font-bold text-primary-light">
+                    <span className="rounded bg-primary/20 px-1.5 py-0.5 text-xs font-bold text-primary-light">
                       {t("admin.announcements.active")}
                     </span>
                   )}
@@ -107,11 +107,13 @@ export function AnnouncementSection() {
                 <p className="text-xs text-text-muted">{a.body}</p>
               </div>
               <button
+                type="button"
                 onClick={() => deleteAnn.mutate(a.id)}
                 disabled={deleteAnn.isPending}
-                className="shrink-0 rounded p-2 text-text-dim hover:text-danger"
+                aria-label={t("admin.announcements.deleteAria", { title: a.title })}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text"
               >
-                <Trash2 size={14} />
+                <Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
           ))}

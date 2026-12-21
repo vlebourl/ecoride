@@ -74,7 +74,7 @@ describe("I18nProvider", () => {
       </I18nProvider>,
     );
     expect(screen.getByTestId("locale").textContent).toBe("fr");
-    expect(screen.getByTestId("login-email").textContent).toBe("Email");
+    expect(screen.getByTestId("login-email").textContent).toBe("E-mail");
     expect(screen.getByTestId("not-found-title").textContent).toBe("Page introuvable");
   });
 

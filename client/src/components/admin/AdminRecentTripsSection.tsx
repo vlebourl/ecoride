@@ -40,7 +40,7 @@ export function AdminRecentTripsSection({
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
                   <span className="truncate text-sm font-bold text-text">{trip.userName}</span>
-                  <span className="shrink-0 text-xs text-text-dim">
+                  <span className="shrink-0 text-xs text-text-muted">
                     {fmt(trip.distanceKm, 1)} {t("admin.recentTrips.kmUnit")}
                   </span>
                 </div>

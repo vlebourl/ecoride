@@ -4,9 +4,8 @@ import { useT } from "@/i18n/provider";
 import { useSuper73 } from "@/hooks/useSuper73";
 
 /**
- * Headlight on/off control for the trip screen, fed by the already-decoded
- * `Super73State.light` BLE bit. Grouped with the battery indicator in the page
- * header so all bike telemetry sits together.
+ * Headlight on/off and flash controls for the trip screen, fed by the
+ * already-decoded `Super73State.light` BLE bit.
  *
  * It holds no local state: what it renders is always the light bit the bike
  * last reported, so a write the bike refuses shows up as the icon staying put
@@ -14,6 +13,9 @@ import { useSuper73 } from "@/hooks/useSuper73";
  */
 interface HeadlightIndicatorProps {
   /**
+   * "compact": before a ride, a row of two labelled buttons with the idle
+   * actions, within thumb reach and named like the ride controls (critique F39;
+   * they used to be bare icons in the page header).
    * "tall": the ride controls. Portrait: two big buttons side by side in a row
    * above the map. Sideways phone: a vertical strip beside the map. Both carry a
    * text label and are sized for winter gloves, to be hit blind on the handlebar.
@@ -74,6 +76,8 @@ export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorPr
     );
   }
 
+  const row =
+    "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-black uppercase tracking-wider active:scale-95 disabled:opacity-50";
   return (
     <>
       <button
@@ -84,14 +88,15 @@ export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorPr
         aria-label={on ? t("super73.headlight.turnOff") : t("super73.headlight.turnOn")}
         disabled={!connected}
         onClick={() => void setLight(!on)}
-        // min-h-11/min-w-11 = 44px, the WCAG 2.5.5 / Apple HIG floor. This is aimed
-        // one-handed while riding, on a screen that is moving, so it is sized as a
-        // real target rather than to match the passive indicator beside it (#357).
-        className={`flex min-h-11 min-w-11 items-center justify-center rounded-lg active:scale-95 disabled:opacity-50 ${
-          on ? "bg-warning/20 text-warning" : "bg-surface-low/80 text-text-dim"
+        // min-h-12 = 48px, above the WCAG 2.5.5 / Apple HIG 44px floor (#357).
+        className={`${row} ${
+          on
+            ? "bg-warning/20 text-warning ring-2 ring-warning/40"
+            : "bg-surface-container text-text-muted"
         }`}
       >
-        {on ? <Lightbulb size={24} aria-hidden /> : <LightbulbOff size={24} aria-hidden />}
+        {on ? <Lightbulb size={22} aria-hidden /> : <LightbulbOff size={22} aria-hidden />}
+        <span aria-hidden="true">{t("super73.headlight.lightShort")}</span>
       </button>
       <button
         type="button"
@@ -99,9 +104,10 @@ export function HeadlightIndicator({ variant = "compact" }: HeadlightIndicatorPr
         aria-label={t("super73.headlight.flash")}
         disabled={!connected || flashing}
         onClick={flash}
-        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-surface-low/80 text-text-dim active:scale-95 disabled:opacity-50"
+        className={`${row} bg-surface-container text-text-muted`}
       >
-        <Flashlight size={24} aria-hidden />
+        <Flashlight size={22} aria-hidden />
+        <span aria-hidden="true">{t("super73.headlight.flashShort")}</span>
       </button>
     </>
   );

@@ -1,12 +1,4 @@
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useT } from "@/i18n/provider";
 import type { Metric, Period, StatsChartDatum } from "./chartData";
 import { fmt } from "@/lib/format-number";
@@ -35,15 +27,17 @@ export function StatsTrendSection({
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold uppercase tracking-[0.15em] text-on-surface-variant">
+        <h2 className="text-sm font-bold uppercase tracking-[0.15em] text-on-surface-variant">
           {t("stats.chart.title")}
-        </h3>
+        </h2>
       </div>
 
       <nav className="flex items-center border-b border-surface-low">
         {(Object.keys(periodLabels) as Period[]).map((nextPeriod) => (
           <button
             key={nextPeriod}
+            type="button"
+            aria-pressed={nextPeriod === period}
             onClick={() => onPeriodChange(nextPeriod)}
             className={`flex-1 py-3 text-sm font-medium transition-colors ${
               nextPeriod === period
@@ -60,6 +54,8 @@ export function StatsTrendSection({
         {(Object.keys(metricLabels) as Metric[]).map((nextMetric) => (
           <button
             key={nextMetric}
+            type="button"
+            aria-pressed={nextMetric === metric}
             onClick={() => onMetricChange(nextMetric)}
             className={`rounded-lg px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
               nextMetric === metric
@@ -76,42 +72,38 @@ export function StatsTrendSection({
         ))}
       </div>
 
-      <div className="rounded-xl border border-outline-variant/10 bg-surface-low p-4">
+      {/* Daily totals are discrete, so bars rather than a spline; the unit sits in the
+          caption so integer ticks stay short and never wrap (critique F25). */}
+      <div className="rounded-xl bg-surface-low p-4">
+        <p className="mb-2 text-xs font-bold text-text-muted">{metricLabels[metric]}</p>
         <ResponsiveContainer width="100%" height={200}>
-          <LineChart data={chartData}>
-            <CartesianGrid stroke="#2e3842" strokeDasharray="3 3" vertical={false} />
+          <BarChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+            <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fill: "#8a9ba8", fontSize: 11, fontWeight: 600 }}
+              tick={{ fill: "var(--color-text-muted)", fontSize: 11, fontWeight: 600 }}
               axisLine={false}
               tickLine={false}
               interval={period === "month" ? 4 : 0}
             />
             <YAxis
-              tick={{ fill: "#8a9ba8", fontSize: 10 }}
+              tick={{ fill: "var(--color-text-muted)", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
-              width={48}
-              unit={
-                metric === "km"
-                  ? ` ${t("stats.chart.unit.km")}`
-                  : metric === "co2"
-                    ? ` ${t("stats.chart.unit.co2")}`
-                    : ` ${t("stats.chart.unit.eur")}`
-              }
-              tickFormatter={(value) =>
-                metric === "eur" ? fmt(Number(value), 0) : fmt(Number(value), 1)
-              }
+              width={36}
+              allowDecimals={false}
+              tickFormatter={(value) => fmt(Number(value), 0)}
             />
             <Tooltip
+              cursor={{ fill: "var(--color-surface-high)" }}
               contentStyle={{
-                backgroundColor: "#283240",
-                border: "1px solid #333e47",
+                backgroundColor: "var(--color-surface-container)",
+                border: "1px solid var(--color-surface-high)",
                 borderRadius: 8,
                 fontSize: 12,
               }}
-              labelStyle={{ color: "#8a9ba8", fontWeight: 600 }}
-              itemStyle={{ color: "#2ecc71" }}
+              labelStyle={{ color: "var(--color-text-muted)", fontWeight: 600 }}
+              itemStyle={{ color: "var(--color-primary)" }}
               formatter={(value) => [
                 `${fmt(Number(value), metric === "eur" ? 2 : 1)} ${
                   metric === "km"
@@ -123,15 +115,13 @@ export function StatsTrendSection({
                 metricLabels[metric],
               ]}
             />
-            <Line
-              type="monotone"
+            <Bar
               dataKey={metric}
-              stroke="#2ecc71"
-              strokeWidth={2.5}
-              dot={{ fill: "#2ecc71", r: 4, strokeWidth: 0 }}
-              activeDot={{ r: 6, fill: "#54e98a", strokeWidth: 0 }}
+              fill="var(--color-primary)"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={28}
             />
-          </LineChart>
+          </BarChart>
         </ResponsiveContainer>
       </div>
     </section>

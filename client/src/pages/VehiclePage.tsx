@@ -5,6 +5,7 @@ import { useProfile, useUpdateProfile } from "@/hooks/queries";
 import { useSuper73 } from "@/hooks/useSuper73";
 import { isBleSupported } from "@/lib/super73-ble";
 import { Super73ModeButton } from "@/components/Super73ModeButton";
+import { OffRoadConfirm } from "@/components/OffRoadConfirm";
 import { AutoTripSetting } from "@/components/AutoTripSetting";
 import { BatteryRangeCard } from "@/components/BatteryUsage";
 import { OdometerDistanceSetting } from "@/components/OdometerDistanceSetting";
@@ -72,6 +73,23 @@ function AutoModeCard({
   const [defaultMode, setDefaultMode] = useState<Super73Mode>(user.super73DefaultMode ?? "eco");
   const [lowSpeed, setLowSpeed] = useState(String(user.super73AutoModeLowSpeedKmh ?? 10));
   const [highSpeed, setHighSpeed] = useState(String(user.super73AutoModeHighSpeedKmh ?? 17));
+  const [confirmOffRoad, setConfirmOffRoad] = useState(false);
+
+  const applyDefaultMode = (mode: Super73Mode) => {
+    setConfirmOffRoad(false);
+    setDefaultMode(mode);
+    save({ super73DefaultMode: mode });
+  };
+
+  // Starting every ride in Off-Road is the same road-legal risk as switching
+  // to it by hand, so it gets the same inline confirmation (critique F8).
+  const chooseDefaultMode = (mode: Super73Mode) => {
+    if (mode === "race" && defaultMode !== "race") {
+      setConfirmOffRoad(true);
+      return;
+    }
+    applyDefaultMode(mode);
+  };
 
   const low = Number(lowSpeed);
   const high = Number(highSpeed);
@@ -89,7 +107,7 @@ function AutoModeCard({
     "w-20 rounded-lg bg-surface px-3 py-2.5 text-right text-base font-bold text-text tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/30";
 
   return (
-    <section className="rounded-2xl bg-surface-container p-4" aria-labelledby="auto-mode-title">
+    <section className="rounded-xl bg-surface-low p-4" aria-labelledby="auto-mode-title">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2
           id="auto-mode-title"
@@ -104,18 +122,15 @@ function AutoModeCard({
         <legend className="mb-1 text-sm font-semibold text-text">
           {t("vehicle.defaults.mode")}
         </legend>
-        <p className="mb-2 text-xs text-text-dim">{t("vehicle.defaults.subtitle")}</p>
+        <p className="mb-2 text-xs text-text-muted">{t("vehicle.defaults.subtitle")}</p>
         <div className="grid grid-cols-4 gap-2">
           {SUPER73_DEFAULT_MODES.map((mode) => (
             <button
               key={mode}
               type="button"
               aria-pressed={defaultMode === mode}
-              onClick={() => {
-                setDefaultMode(mode);
-                save({ super73DefaultMode: mode });
-              }}
-              className={`min-h-12 rounded-xl px-1 text-xs font-bold uppercase tracking-wide active:scale-95 ${
+              onClick={() => chooseDefaultMode(mode)}
+              className={`min-h-12 rounded-lg px-1 text-xs font-bold uppercase tracking-wide active:scale-95 ${
                 defaultMode === mode
                   ? `${MODE_FILL_CLASS[mode]} text-bg`
                   : "bg-surface-high text-text-muted"
@@ -125,14 +140,23 @@ function AutoModeCard({
             </button>
           ))}
         </div>
+        {confirmOffRoad && (
+          <div className="mt-3">
+            <OffRoadConfirm
+              confirmLabel={t("vehicle.offRoad.confirmDefault")}
+              onConfirm={() => applyDefaultMode("race")}
+              onCancel={() => setConfirmOffRoad(false)}
+            />
+          </div>
+        )}
       </fieldset>
 
-      <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-surface-high px-4 py-3">
+      <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-surface-high px-4 py-3">
         <div>
           <span className="block text-sm font-semibold text-text">
             {t("vehicle.autoMode.toggleLabel")}
           </span>
-          <span className="block text-xs text-text-dim">{t("vehicle.autoMode.subtitle")}</span>
+          <span className="block text-xs text-text-muted">{t("vehicle.autoMode.subtitle")}</span>
         </div>
         <button
           type="button"
@@ -144,7 +168,7 @@ function AutoModeCard({
             save({ super73AutoModeEnabled: next });
           }}
           className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-            autoModeEnabled ? "bg-primary" : "bg-surface"
+            autoModeEnabled ? "bg-primary" : "bg-surface-highest"
           }`}
           aria-label={
             autoModeEnabled ? t("vehicle.autoMode.disableAria") : t("vehicle.autoMode.enableAria")
@@ -159,7 +183,7 @@ function AutoModeCard({
       </div>
 
       {autoModeEnabled && (
-        <div className="mt-3 space-y-2 rounded-2xl bg-surface-high p-3">
+        <div className="mt-3 space-y-2 rounded-lg bg-surface-high p-3">
           <label className="flex items-center justify-between gap-3">
             <span className="text-sm text-text">{t("vehicle.autoMode.lowLabel")}</span>
             <span className="flex items-center gap-2 text-sm text-text-muted">
@@ -217,7 +241,7 @@ function VehicleSettingsContent({ user, updateProfile, ble }: VehicleSettingsCon
       )}
 
       {/* Connection + Mode selector */}
-      <section className="rounded-2xl bg-surface-container p-4">
+      <section className="rounded-xl bg-surface-low p-4">
         <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-text-muted">
           {t("vehicle.connection.title")}
         </h2>
@@ -235,7 +259,7 @@ function VehicleSettingsContent({ user, updateProfile, ble }: VehicleSettingsCon
       {/* Assist level */}
       {ble.status === "connected" && ble.bikeState && (
         <>
-          <section className="rounded-2xl bg-surface-container p-4">
+          <section className="rounded-xl bg-surface-low p-4">
             <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-text-muted">
               {t("vehicle.assist.title")}
             </h2>
@@ -244,7 +268,7 @@ function VehicleSettingsContent({ user, updateProfile, ble }: VehicleSettingsCon
                 <button
                   key={level}
                   onClick={() => ble.setAssist(level)}
-                  className={`flex-1 rounded-2xl py-5 text-center text-xl font-bold transition-colors active:scale-95 ${
+                  className={`flex-1 rounded-lg py-5 text-center text-xl font-bold transition-colors active:scale-95 ${
                     ble.bikeState?.assist === level
                       ? "bg-primary text-bg"
                       : "bg-surface-high text-text-muted"
@@ -257,13 +281,15 @@ function VehicleSettingsContent({ user, updateProfile, ble }: VehicleSettingsCon
           </section>
 
           {/* Lights */}
-          <section className="rounded-2xl bg-surface-container p-4">
+          <section className="rounded-xl bg-surface-low p-4">
             <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-text-muted">
               {t("vehicle.lights.title")}
             </h2>
             <button
+              type="button"
+              aria-pressed={!!ble.bikeState?.light}
               onClick={() => ble.setLight(!ble.bikeState?.light)}
-              className={`flex w-full items-center justify-between rounded-2xl px-6 py-5 transition-colors active:scale-[0.98] ${
+              className={`flex w-full items-center justify-between rounded-lg px-6 py-5 transition-colors active:scale-[0.98] ${
                 ble.bikeState?.light
                   ? "bg-primary/20 text-primary-light"
                   : "bg-surface-high text-text-muted"
@@ -277,7 +303,7 @@ function VehicleSettingsContent({ user, updateProfile, ble }: VehicleSettingsCon
           </section>
 
           {/* Info */}
-          <section className="rounded-2xl bg-surface-container p-4">
+          <section className="rounded-xl bg-surface-low p-4">
             <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-text-muted">
               {t("vehicle.info.title")}
             </h2>

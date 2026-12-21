@@ -1,4 +1,3 @@
-import { Triangle } from "lucide-react";
 import { useT } from "@/i18n/provider";
 import { LevelStack } from "./LevelStack";
 import { BatteryIcon } from "./BatteryIndicator";
@@ -18,9 +17,9 @@ export interface TrackingDashboardProps {
   assistLevel?: number | null;
   /** Drive-class level 1–4 (blue gauge). Null/undefined hides the right gauge. */
   classeLevel?: number | null;
-  /** Current bike mode name (EPAC, Off-Road…) shown as the right gauge's label. */
+  /** Current bike mode name (EPAC, Off-Road…), the right gauge's big figure. */
   modeLabel?: string | null;
-  /** Fill class of the right gauge, the mode's colour (see MODE_FILL_CLASS). */
+  /** The mode's colour (see MODE_FILL_CLASS), the right gauge's accent strip. */
   modeFillClass?: string | null;
   /**
    * Battery reading of a Super73 used on this trip. When set, the battery tile
@@ -51,7 +50,6 @@ export function TrackingDashboard({
   speedSource,
 }: TrackingDashboardProps) {
   const t = useT();
-  const classeTitle = modeLabel ?? t("trip.dashboard.classeLabel");
 
   return (
     <>
@@ -116,12 +114,11 @@ export function TrackingDashboard({
 
         <div className="justify-self-end" data-testid="hero-gauge-right">
           {classeLevel != null && (
-            <LevelStack
+            <ModeGauge
               level={classeLevel}
-              activeColor={modeFillClass ?? "bg-[#60A5FA]"}
-              label={classeTitle}
-              ariaLabel={`${t("trip.dashboard.classeLabel")} ${classeLevel}/4`}
-              size={bike ? "lg" : "md"}
+              modeLabel={modeLabel ?? null}
+              fillClass={modeFillClass ?? "bg-[#60A5FA]"}
+              large={!!bike}
             />
           )}
         </div>
@@ -159,36 +156,100 @@ export function TrackingDashboard({
   );
 }
 
+/**
+ * The drive class, as the mode it belongs to. It used to be a second numeral
+ * gauge, the same shape as assistance, so the dashboard read "4 … 4" with
+ * nothing saying which 4 was which (critique F5). Now: the mode's name large,
+ * "Classe N" small, in a framed tile with the mode's colour strip, so it cannot
+ * be mistaken for the assistance meter.
+ */
+function ModeGauge({
+  level,
+  modeLabel,
+  fillClass,
+  large,
+}: {
+  level: number;
+  modeLabel: string | null;
+  fillClass: string;
+  large: boolean;
+}) {
+  const t = useT();
+  const classe = t("trip.dashboard.classeValue", { n: level });
+  const name = modeLabel ?? classe;
+  return (
+    <div
+      role="img"
+      aria-label={modeLabel ? t("trip.dashboard.modeAria", { mode: modeLabel, n: level }) : classe}
+      data-testid="mode-gauge"
+      className="flex min-w-24 flex-col items-center overflow-hidden rounded-2xl border border-surface-highest bg-surface-low/80"
+    >
+      <span aria-hidden className={`h-1.5 w-full ${fillClass}`} data-testid="mode-gauge-strip" />
+      <span
+        aria-hidden
+        className={`px-3 pt-1.5 font-black leading-tight tracking-tight text-text ${
+          large ? "text-xl" : "text-lg"
+        }`}
+      >
+        {name}
+      </span>
+      {modeLabel && (
+        <span
+          aria-hidden
+          className="px-3 pb-1.5 text-xs font-bold uppercase tracking-widest text-text-muted"
+        >
+          {classe}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The bike reports a remaining range; its percentage is that range over the
+ * bike's maximum. So the range is the tile's figure and the percentage sits
+ * under it, marked "estimé" (critique F7).
+ */
 function BatteryTile({ bike }: { bike: TrackingBikeReading }) {
   const t = useT();
   const tone = batteryTone(bike.batteryPercent);
   const valueClass = bike.stale ? "text-text-muted" : BATTERY_TEXT_CLASS[tone];
+  const percent = fmt(bike.batteryPercent, 0);
+  const lead =
+    bike.rangeKm != null ? (
+      <>
+        {bike.rangeLearned && "≈"}
+        {fmt(bike.rangeKm, 0)} <span className="text-base">{t("trip.dashboard.km")}</span>
+      </>
+    ) : (
+      `${percent}%`
+    );
+  let sub: string;
+  if (bike.stale) sub = t("trip.dashboard.batteryStale");
+  else if (bike.rangeKm != null) sub = t("trip.dashboard.batteryEstimated", { percent });
+  else sub = t("trip.dashboard.battery");
   return (
     <div
       className={`${TILE} ${tone === "critical" && !bike.stale ? "ring-2 ring-danger/60" : ""}`}
       data-testid="battery-tile"
       data-tone={tone}
       data-stale={bike.stale}
+      aria-label={
+        bike.rangeKm != null
+          ? t("trip.dashboard.rangeAria", { km: fmt(bike.rangeKm, 0), percent })
+          : undefined
+      }
+      role={bike.rangeKm != null ? "img" : undefined}
     >
       <span
-        className={`flex items-center justify-center gap-1 text-2xl font-extrabold tracking-tighter tabular-nums ${valueClass}`}
+        className={`flex items-baseline justify-center gap-1 text-2xl font-extrabold tracking-tighter tabular-nums ${valueClass}`}
       >
-        <BatteryIcon percent={bike.batteryPercent} size={18} />
-        {bike.batteryPercent}%
+        <span className="self-center">
+          <BatteryIcon percent={bike.batteryPercent} size={18} />
+        </span>
+        {lead}
       </span>
-      <span className={`${TILE_LABEL} flex items-center justify-center gap-1`}>
-        {bike.stale ? (
-          t("trip.dashboard.batteryStale")
-        ) : bike.rangeKm != null ? (
-          <>
-            <Triangle size={9} aria-hidden />
-            {bike.rangeLearned && "≈"}
-            {fmt(bike.rangeKm, 0)} {t("trip.dashboard.km")}
-          </>
-        ) : (
-          t("trip.dashboard.battery")
-        )}
-      </span>
+      <span className={`${TILE_LABEL} block`}>{sub}</span>
     </div>
   );
 }

@@ -63,8 +63,9 @@ describe("LeaderboardPage i18n", () => {
     expect(screen.getByRole("button", { name: "Mois" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tout" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "CO₂" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Économies" })).toBeTruthy();
     expect(screen.getByText("Vous")).toBeTruthy();
-    expect(screen.getByText("Moi")).toBeTruthy();
+    expect(screen.getByText("8,7 kg")).toBeTruthy();
   });
 
   it("renders English copy when the persisted locale is 'en'", () => {
@@ -79,7 +80,8 @@ describe("LeaderboardPage i18n", () => {
     expect(screen.getByRole("button", { name: "Week" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Month" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "All-time" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Savings" })).toBeTruthy();
     expect(screen.getByText("You")).toBeTruthy();
-    expect(screen.getByText("Me")).toBeTruthy();
+    expect(screen.getByText("8.7 kg")).toBeTruthy();
   });
 });

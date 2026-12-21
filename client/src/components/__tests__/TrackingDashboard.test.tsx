@@ -16,9 +16,41 @@ const base = {
 describe("TrackingDashboard", () => {
   it("renders both gauges when assist and classe levels are provided", () => {
     const { container } = wrap(<TrackingDashboard {...base} assistLevel={2} classeLevel={1} />);
-    // 2 (assist) + 1 (classe) = 3 filled cells across both stacks
-    expect(container.querySelectorAll('[data-filled="true"]').length).toBe(3);
+    // Only the assist gauge is a bar meter: 2 filled bars.
+    expect(container.querySelectorAll('[data-filled="true"]').length).toBe(2);
+    expect(screen.getByTestId("mode-gauge")).toBeTruthy();
     expect(screen.getByText("24")).toBeTruthy();
+  });
+
+  // Critique F5: two identical "4"s, the right one an unnamed drive class.
+  it("names the mode large and the class small, in a different shape from assistance", () => {
+    wrap(
+      <TrackingDashboard
+        {...base}
+        assistLevel={4}
+        classeLevel={4}
+        modeLabel="Off-Road"
+        modeFillClass="bg-warning"
+      />,
+    );
+    const gauge = screen.getByRole("img", { name: "Mode Off-Road, class 4 of 4" });
+    expect(gauge.textContent).toBe("Off-RoadClass 4");
+    expect(gauge.querySelector("[data-filled]")).toBeNull();
+    expect(screen.getByTestId("mode-gauge-strip").className).toContain("bg-warning");
+    // The only bare numeral 4 left is the assist level.
+    expect(screen.getAllByText("4")).toHaveLength(1);
+  });
+
+  // Critique F6: the range used the Off-Road triangle.
+  it("shows the range without the Off-Road triangle", () => {
+    const { container } = wrap(
+      <TrackingDashboard
+        {...base}
+        bike={{ batteryPercent: 75, rangeKm: 45, rangeLearned: false, stale: false }}
+      />,
+    );
+    expect(container.querySelector("svg.lucide-triangle")).toBeNull();
+    expect(screen.getByTestId("battery-tile").textContent).toMatch(/^45 km75\s*% estimated$/);
   });
 
   it("renders speed only when no levels are provided (unchanged dashboard)", () => {
@@ -40,7 +72,7 @@ describe("TrackingDashboard", () => {
     const right = screen.getByTestId("hero-gauge-right");
     // assist gauge sits in the left slot, classe gauge in the right slot
     expect(within(left).getByLabelText(/Assist 3\/4/)).toBeTruthy();
-    expect(within(right).getByLabelText(/Class 4\/4/)).toBeTruthy();
+    expect(within(right).getByLabelText(/class 4 of 4|Class 4/)).toBeTruthy();
     expect(left.className).toContain("justify-self-start");
     expect(right.className).toContain("justify-self-end");
   });
@@ -58,9 +90,7 @@ describe("TrackingDashboard", () => {
   it("keeps the speed centered when only the classe gauge is present", () => {
     wrap(<TrackingDashboard {...base} classeLevel={1} />);
     expect(within(screen.getByTestId("hero-gauge-left")).queryByRole("img")).toBeNull();
-    expect(
-      within(screen.getByTestId("hero-gauge-right")).getByLabelText(/Class 1\/4/),
-    ).toBeTruthy();
+    expect(within(screen.getByTestId("hero-gauge-right")).getByLabelText(/Class 1/)).toBeTruthy();
     expect(screen.getByText("24")).toBeTruthy();
   });
 

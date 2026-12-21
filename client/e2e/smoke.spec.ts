@@ -269,7 +269,7 @@ test.describe("admin dashboard", () => {
     await expect(errorBoundary).not.toBeVisible({ timeout: 3000 });
 
     // Should show the admin page title as the unique <h1>
-    const adminHeading = page.getByRole("heading", { level: 1, name: "Admin" });
+    const adminHeading = page.getByRole("heading", { level: 1, name: "Administration" });
     await expect(adminHeading).toBeVisible({ timeout: 5000 });
   });
 });

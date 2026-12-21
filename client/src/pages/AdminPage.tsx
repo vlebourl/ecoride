@@ -94,7 +94,7 @@ export function AdminPage() {
     <>
       <PageHeader
         title={t("admin.header.title")}
-        back={{ to: "/", label: t("admin.header.backAria") }}
+        back={{ to: "/profile", label: t("admin.header.backAria") }}
         right={<Shield size={18} className="text-primary-light" aria-hidden="true" />}
       />
 
@@ -119,33 +119,33 @@ export function AdminPage() {
           ) : chartData.length > 0 ? (
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-surface-high)" />
                 <XAxis
                   dataKey="date"
-                  tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }}
+                  tick={{ fill: "var(--color-text-muted)", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }}
+                  tick={{ fill: "var(--color-text-muted)", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   width={30}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#2d3436",
-                    border: "1px solid rgba(255,255,255,0.1)",
+                    backgroundColor: "var(--color-surface-container)",
+                    border: "1px solid var(--color-surface-highest)",
                     borderRadius: "8px",
-                    color: "#dfe6e9",
+                    color: "var(--color-text)",
                     fontSize: "12px",
                   }}
-                  labelStyle={{ color: "#dfe6e9" }}
+                  labelStyle={{ color: "var(--color-text)" }}
                 />
                 <Bar
                   dataKey="count"
-                  fill="#2ecc71"
+                  fill="var(--color-primary)"
                   radius={[4, 4, 0, 0]}
                   name={t("admin.chart.tripsLabel")}
                 />

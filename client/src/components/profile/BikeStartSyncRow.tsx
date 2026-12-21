@@ -38,11 +38,11 @@ export function BikeStartSyncRow({ defaultMode }: { defaultMode: Super73Mode | n
           <div className="flex min-w-0 flex-col items-start">
             <span className="text-sm font-medium">{t("profile.settings.startSyncTitle")}</span>
             {active && (
-              <span className="text-xs text-primary/70">
+              <span className="text-xs text-primary-light">
                 {t("profile.settings.startSyncActive")}
               </span>
             )}
-            <span className="text-xs text-text-dim">{detail}</span>
+            <span className="text-xs text-text-muted">{detail}</span>
           </div>
         </div>
         <button
@@ -71,7 +71,7 @@ export function BikeStartSyncRow({ defaultMode }: { defaultMode: Super73Mode | n
           />
           <span className="flex flex-col gap-0.5">
             <span className="text-sm font-medium">{t("profile.settings.bikeAutoOpen")}</span>
-            <span className="text-xs text-text-dim">
+            <span className="text-xs text-text-muted">
               {t("profile.settings.bikeAutoOpenDetail")}
             </span>
           </span>

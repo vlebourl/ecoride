@@ -121,10 +121,12 @@ describe("TripPage Super73 tracking UI", () => {
     // While riding, battery and range move from the header chip to the big tile.
     expect(screen.queryByTestId("battery-indicator")).toBeNull();
     const tile = screen.getByTestId("battery-tile");
-    expect(tile.textContent).toContain("75%");
-    expect(tile.textContent).toMatch(/45\s*km/i);
+    // The bike reports a range; the % is derived from it, so the range leads and
+    // the % follows as an estimate (critique F7).
+    expect(tile.textContent).toMatch(/^45\s*km\s*75\s*%\s*estimé$/);
     expect(screen.getByLabelText("Assistance 3/4")).toBeTruthy();
-    expect(screen.getByLabelText("Classe 4/4")).toBeTruthy();
+    // The class is named after its mode, not a second bare "4" (critique F5).
+    expect(screen.getByLabelText("Mode Off-Road, classe 4 sur 4")).toBeTruthy();
   });
 
   it("names the bike mode, says the speed comes from the bike, and drops live CO₂", () => {
@@ -159,7 +161,7 @@ describe("TripPage Super73 tracking UI", () => {
     );
     const tile = screen.getByTestId("battery-tile");
     expect(tile.dataset.stale).toBe("true");
-    expect(tile.textContent).toContain("75%");
+    expect(tile.textContent).toMatch(/45\s*km/);
     expect(tile.textContent).toContain("dernière valeur");
     expect(screen.getByTestId("speed-source").dataset.source).toBe("gps");
   });

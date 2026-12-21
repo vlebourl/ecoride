@@ -1,18 +1,19 @@
 import type { Achievement } from "@ecoride/shared/types";
-import { BadgeGrid } from "@/components/badges/BadgeGrid";
-import { useT } from "@/i18n/provider";
+import { NextBadgesStrip } from "@/components/badges/NextBadgesStrip";
+import { useProfile } from "@/hooks/queries";
 
 interface ProfileBadgesSectionProps {
   achievements: Achievement[];
 }
 
+/**
+ * Profil shows only the three badges closest to unlock and links to the full
+ * grid, which lives on Stats (critique F3).
+ */
 export function ProfileBadgesSection({ achievements }: ProfileBadgesSectionProps) {
-  const t = useT();
+  const { data: profileData } = useProfile();
 
   return (
-    <section className="space-y-4">
-      <h2 className="text-lg font-bold tracking-tight">{t("profile.badges.title")}</h2>
-      <BadgeGrid achievements={achievements} />
-    </section>
+    <NextBadgesStrip achievements={achievements} stats={profileData?.stats} headingLevel="h2" />
   );
 }

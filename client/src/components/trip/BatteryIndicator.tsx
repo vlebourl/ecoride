@@ -1,4 +1,4 @@
-import { BatteryFull, BatteryLow, BatteryMedium, BatteryWarning, Triangle } from "lucide-react";
+import { BatteryFull, BatteryLow, BatteryMedium, BatteryWarning } from "lucide-react";
 import { useT } from "@/i18n/provider";
 import { batteryTone, type BatteryTone } from "@/lib/battery-tone";
 import { fmt } from "@/lib/format-number";
@@ -29,29 +29,54 @@ interface BatteryIndicatorProps {
   learned?: boolean;
 }
 
+/**
+ * The bike only reports a remaining range; the percentage is that range over the
+ * bike's maximum (parseRidePacket). So the range leads and the percentage
+ * follows, marked as an estimate, instead of reading as a measured charge
+ * (critique F7). The battery glyph, not a triangle, marks the range: the
+ * triangle also marked Off-Road (F6).
+ */
 export function BatteryIndicator({ percent, rangeKm, learned }: BatteryIndicatorProps) {
   const t = useT();
   if (percent == null) return null;
   const tone = batteryTone(percent);
+  const estimated = t("trip.dashboard.batteryEstimated", { percent: fmt(percent, 0) });
+  if (rangeKm == null) {
+    return (
+      <div
+        className="flex flex-col items-center leading-tight"
+        data-testid="battery-indicator"
+        data-tone={tone}
+      >
+        <span
+          className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-bold ${CHIP_CLASS[tone]}`}
+        >
+          <BatteryIcon percent={percent} size={16} />
+          {estimated}
+        </span>
+      </div>
+    );
+  }
+  const km = fmt(rangeKm, 0);
   return (
     <div
       className="flex flex-col items-center leading-tight"
       data-testid="battery-indicator"
       data-tone={tone}
+      role="img"
+      aria-label={t("trip.dashboard.rangeAria", { km, percent: fmt(percent, 0) })}
     >
       <span
-        className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-bold ${CHIP_CLASS[tone]}`}
+        aria-hidden
+        className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-sm font-bold tabular-nums ${CHIP_CLASS[tone]}`}
       >
         <BatteryIcon percent={percent} size={16} />
-        {percent}%
+        {learned && "≈ "}
+        {km} {t("trip.dashboard.km")}
       </span>
-      {rangeKm != null && (
-        <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-text-muted">
-          <Triangle size={10} aria-hidden />
-          {learned && "≈ "}
-          {fmt(rangeKm, 0)} {t("trip.dashboard.km")}
-        </span>
-      )}
+      <span aria-hidden className="mt-0.5 text-xs font-medium text-text-muted tabular-nums">
+        {estimated}
+      </span>
     </div>
   );
 }

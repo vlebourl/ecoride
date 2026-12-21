@@ -63,6 +63,7 @@ vi.mock("@/hooks/queries", () => ({
       },
     },
   }),
+  useAchievements: () => ({ data: [], isPending: false }),
   useActiveAnnouncement: () => ({ data: null }),
 }));
 
@@ -92,8 +93,8 @@ describe("DashboardPage i18n", () => {
     expect(screen.getAllByText("Démarrer un trajet").length).toBeGreaterThan(0);
     expect(screen.getByText("GPS ou saisie manuelle")).toBeTruthy();
     expect(screen.getByText("Aujourd'hui")).toBeTruthy();
-    expect(screen.getByText("Prochains objectifs")).toBeTruthy();
-    expect(screen.getByText("3 jours consécutifs")).toBeTruthy();
+    expect(screen.getByText("Prochains paliers")).toBeTruthy();
+    expect(screen.getByText("3 jours d'affilée")).toBeTruthy();
   });
 
   it("renders English copy when the persisted locale is 'en'", () => {
@@ -109,6 +110,6 @@ describe("DashboardPage i18n", () => {
     expect(screen.getByText("GPS or manual entry")).toBeTruthy();
     expect(screen.getByText("Today")).toBeTruthy();
     expect(screen.getByText("Next milestones")).toBeTruthy();
-    expect(screen.getByText("3 consecutive days")).toBeTruthy();
+    expect(screen.getByText("3 days in a row")).toBeTruthy();
   });
 });

@@ -6,10 +6,17 @@ import { I18nProvider } from "@/i18n/provider";
 const wrap = (ui: React.ReactNode) => render(<I18nProvider>{ui}</I18nProvider>);
 
 describe("BatteryIndicator", () => {
-  it("shows percent and range when available", () => {
+  // The % is derived from the range, so the range leads (critique F7).
+  it("leads with the range and marks the percentage as an estimate", () => {
     wrap(<BatteryIndicator percent={75} rangeKm={65} />);
-    expect(screen.getByText("75%")).toBeTruthy();
-    expect(screen.getByText(/65/)).toBeTruthy();
+    const chip = screen.getByTestId("battery-indicator");
+    expect(chip.textContent).toMatch(/^65 km75\s*% estimated$/);
+    expect(screen.getByRole("img", { name: "Range 65 km, battery 75% estimated" })).toBeTruthy();
+  });
+
+  it("shows the estimated percentage alone when the bike gives no range", () => {
+    wrap(<BatteryIndicator percent={75} rangeKm={null} />);
+    expect(screen.getByTestId("battery-indicator").textContent).toContain("75% estimated");
   });
 
   it("renders nothing when percent is null", () => {

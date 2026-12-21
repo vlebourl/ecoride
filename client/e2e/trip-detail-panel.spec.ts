@@ -149,7 +149,7 @@ test.describe("Trip detail panel viewport anchoring (#130)", () => {
     await page.goto("/stats", { waitUntil: "networkidle" });
 
     // Click the trip to open the bottom sheet
-    await page.getByText("+5.2 KM").click();
+    await page.getByText("+5,2 KM").click();
 
     // Wait for the bottom sheet dialog
     const sheet = page.getByRole("dialog", { name: "Détail du trajet" });

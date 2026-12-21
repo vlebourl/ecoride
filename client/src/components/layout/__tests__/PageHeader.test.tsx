@@ -71,4 +71,11 @@ describe("PageHeader", () => {
     renderHeader(<PageHeader title="Classement" subtitle="Top CO₂ économisé" />);
     expect(screen.getByText("Top CO₂ économisé")).toBeTruthy();
   });
+
+  it("has an opaque background so scrolled content does not show through (F46)", () => {
+    renderHeader(<PageHeader title="Accueil" />);
+    const classes = screen.getByRole("banner").className.split(/\s+/);
+    expect(classes).toContain("bg-bg");
+    expect(classes.some((c) => c.startsWith("bg-bg/"))).toBe(false);
+  });
 });

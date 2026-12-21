@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { Trip } from "@ecoride/shared/types";
+import { MemoryRouter } from "react-router";
 import { I18nProvider } from "@/i18n/provider";
 import { StatsRecentTripsSection } from "../StatsRecentTripsSection";
 
@@ -44,5 +45,28 @@ describe("StatsRecentTripsSection", () => {
 
     fireEvent.click(screen.getAllByRole("button")[2]);
     expect(onSelectTrip).toHaveBeenCalledWith(trips[2]);
+  });
+
+  it("lists only the five latest trips, without a nested scroller, and links to the history (F16)", () => {
+    const trips = Array.from({ length: 7 }, (_, i) =>
+      makeTrip(`trip-${i}`, `2026-04-0${8 - i}T07:00:00.000Z`),
+    );
+
+    const { container } = render(
+      <MemoryRouter>
+        <I18nProvider>
+          <StatsRecentTripsSection
+            trips={trips}
+            userTimezone="Europe/Paris"
+            onSelectTrip={vi.fn()}
+          />
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getAllByRole("button")).toHaveLength(5);
+    expect(container.querySelector(".overflow-y-auto, [class*='max-h-']")).toBeNull();
+    const link = screen.getByRole("link", { name: /\(7\)/ });
+    expect(link.getAttribute("href")).toBe("/stats/history");
   });
 });

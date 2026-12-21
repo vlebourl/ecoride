@@ -9,6 +9,9 @@ const DashboardPage = lazy(() =>
 
 const TripPage = lazy(() => import("@/pages/TripPage").then((m) => ({ default: m.TripPage })));
 const StatsPage = lazy(() => import("@/pages/StatsPage").then((m) => ({ default: m.StatsPage })));
+const TripHistoryPage = lazy(() =>
+  import("@/pages/TripHistoryPage").then((m) => ({ default: m.TripHistoryPage })),
+);
 const LeaderboardPage = lazy(() =>
   import("@/pages/LeaderboardPage").then((m) => ({
     default: m.LeaderboardPage,
@@ -47,6 +50,7 @@ export function App() {
             <Route index element={<DashboardPage />} />
             <Route path="trip" element={<TripPage />} />
             <Route path="stats" element={<StatsPage />} />
+            <Route path="stats/history" element={<TripHistoryPage />} />
             <Route path="leaderboard" element={<LeaderboardPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="admin" element={<AdminPage />} />

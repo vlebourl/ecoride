@@ -107,6 +107,11 @@ export const WEEK_DAYS: readonly WeekDay[] = [
 export const CO2_KG_PER_LITER = 2.31;
 
 // ---- Badge definitions (static, not in DB) ----
+//
+// `label` is the French name the server puts in push notifications, which are
+// sent without a locale. The app UI reads names and criteria from the locales
+// (`badges.name.<id>` / `badges.explain.<id>`, client/src/i18n/locales/badges.*.ts),
+// so a label change here must be mirrored there (critique F20).
 
 export const BADGE_CATEGORIES = [
   "volume",
@@ -151,9 +156,9 @@ export const BADGES = {
 
   // ---- 🔥 Régularité (9) ----
   streak_3: { id: "streak_3", label: "3 jours d'affilée", icon: "🌤️", category: "regularity" },
-  streak_7: { id: "streak_7", label: "7 jours de streak", icon: "🔥", category: "regularity" },
+  streak_7: { id: "streak_7", label: "7 jours d'affilée", icon: "🔥", category: "regularity" },
   streak_14: { id: "streak_14", label: "14 jours d'affilée", icon: "🌗", category: "regularity" },
-  streak_30: { id: "streak_30", label: "30 jours de streak", icon: "⚡", category: "regularity" },
+  streak_30: { id: "streak_30", label: "30 jours d'affilée", icon: "⚡", category: "regularity" },
   streak_60: { id: "streak_60", label: "60 jours d'affilée", icon: "🌟", category: "regularity" },
   months_active_6: {
     id: "months_active_6",

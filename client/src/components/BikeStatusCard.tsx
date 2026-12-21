@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { BluetoothOff, ChevronRight, Loader2, Sun, SunDim, Triangle } from "lucide-react";
+import { BluetoothOff, ChevronRight, Loader2, Sun, SunDim } from "lucide-react";
 import { useSuper73 } from "@/hooks/useSuper73";
 import { useLearnedRange } from "@/hooks/useBatteryUsage";
 import { learnedRemainingKm } from "@/lib/battery-usage";
@@ -39,16 +39,30 @@ export function BikeStatusCard({ className = "" }: { className?: string }) {
       />
       <div className="pointer-events-none relative flex items-center gap-4">
         {percent != null ? (
-          <div className={`flex flex-col ${BATTERY_TEXT_CLASS[tone]}`}>
-            <span className="flex items-center gap-1 text-3xl font-black tracking-tighter tabular-nums">
-              <BatteryIcon percent={percent} size={22} />
-              {percent}%
-            </span>
-            {rangeKm != null && (
-              <span className="flex items-center gap-1 text-xs font-bold text-text-muted">
-                <Triangle size={9} aria-hidden />
-                {learnedKm != null && "≈ "}
-                {fmt(rangeKm, 0)} {t("trip.dashboard.km")}
+          // The bike reports a range; the percentage is derived from it, so the
+          // range leads and the percentage follows as an estimate (critique F7).
+          <div
+            className={`flex flex-col ${BATTERY_TEXT_CLASS[tone]}`}
+            data-testid="bike-status-battery"
+          >
+            {rangeKm != null ? (
+              <>
+                <span className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
+                  {t("trip.dashboard.rangeLabel")}
+                </span>
+                <span className="flex items-center gap-1 text-3xl font-black tracking-tighter tabular-nums">
+                  <BatteryIcon percent={percent} size={22} />
+                  {learnedKm != null && "≈ "}
+                  {fmt(rangeKm, 0)} <span className="text-lg">{t("trip.dashboard.km")}</span>
+                </span>
+                <span className="text-xs font-bold text-text-muted tabular-nums">
+                  {t("trip.dashboard.batteryEstimated", { percent: fmt(percent, 0) })}
+                </span>
+              </>
+            ) : (
+              <span className="flex items-center gap-1 text-xl font-black tabular-nums">
+                <BatteryIcon percent={percent} size={22} />
+                {t("trip.dashboard.batteryEstimated", { percent: fmt(percent, 0) })}
               </span>
             )}
           </div>

@@ -3,6 +3,7 @@ import { CheckCircle2, Info, X } from "lucide-react";
 import { BADGES, type BadgeId, type Trip } from "@ecoride/shared/types";
 import { useT } from "@/i18n/provider";
 import { fmt } from "@/lib/format-number";
+import { badgeNameKey } from "@/lib/badge-progress";
 
 /** How long the "trip saved" card stays up before it clears itself. */
 export const TRIP_SAVED_CARD_MS = 5000;
@@ -75,6 +76,7 @@ export function TripOutcomeCard({ outcome, onDismiss, onSaveAnyway }: TripOutcom
 
   const { trip, newBadges } = outcome;
   const firstBadge = newBadges[0] ? BADGES[newBadges[0]] : undefined;
+  const firstBadgeName = newBadges[0] ? t(badgeNameKey(newBadges[0])) : "";
   return (
     <div
       role="status"
@@ -100,10 +102,10 @@ export function TripOutcomeCard({ outcome, onDismiss, onSaveAnyway }: TripOutcom
           <span aria-hidden>{firstBadge.icon} </span>
           {newBadges.length > 1
             ? t("trip.outcome.badgesMany", {
-                badge: firstBadge.label,
+                badge: firstBadgeName,
                 count: String(newBadges.length - 1),
               })
-            : t("trip.outcome.badgeOne", { badge: firstBadge.label })}
+            : t("trip.outcome.badgeOne", { badge: firstBadgeName })}
         </p>
       )}
     </div>

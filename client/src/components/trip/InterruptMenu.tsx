@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Play, Square, Trash2, X } from "lucide-react";
 import { useT } from "@/i18n/provider";
+import { fmt } from "@/lib/format-number";
+import { MIN_SAVABLE_TRIP_KM, metresLeftToSave } from "@/lib/trip-thresholds";
 
 /** Delay before the sheet's buttons accept taps. */
 const INTERRUPT_MENU_ARM_MS = 400;
@@ -12,6 +14,8 @@ export interface InterruptMenuProps {
   /** Close without choosing (×, Escape, tap outside). The trip page resumes the ride. */
   onClose: () => void;
   canStop: boolean;
+  /** Distance so far: when too short, the sheet says how far is left (F42). */
+  distanceKm?: number;
 }
 
 export function InterruptMenu({
@@ -20,6 +24,7 @@ export function InterruptMenu({
   onAbandon,
   onClose,
   canStop,
+  distanceKm,
 }: InterruptMenuProps) {
   const t = useT();
   const tooShortId = useId();
@@ -118,7 +123,12 @@ export function InterruptMenu({
           </button>
           {!canStop && (
             <p id={tooShortId} className="-mt-1 text-center text-xs font-semibold text-text-muted">
-              {t("trip.interrupt.tooShort")}
+              {distanceKm != null
+                ? t("trip.interrupt.tooShortLeft", {
+                    left: fmt(Math.max(metresLeftToSave(distanceKm), 1), 0),
+                    min: fmt(MIN_SAVABLE_TRIP_KM * 1000, 0),
+                  })
+                : t("trip.interrupt.tooShort")}
             </p>
           )}
           <button

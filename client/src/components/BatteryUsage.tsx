@@ -38,7 +38,7 @@ export function TripBatteryUsage({ startedAt }: { startedAt: string }) {
           percent: signed(-Math.round(usage.dropPercent)),
         })}
       </p>
-      <p className="mt-1 text-xs text-text-dim">
+      <p className="mt-1 text-xs text-text-muted">
         {t("stats.detail.battery.ratio", {
           ratio: fmt(usage.dropPerKm, 2),
           km: fmt(usage.measuredKm, 1),
@@ -58,17 +58,17 @@ export function BatteryRangeCard() {
   const remainingKm = learnedRemainingKm(bikeRangeKm, learned);
 
   return (
-    <section className="rounded-2xl bg-surface-container p-4" data-testid="battery-range-card">
+    <section className="rounded-xl bg-surface-low p-4" data-testid="battery-range-card">
       <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-text-muted">
         {t("vehicle.battery.title")}
       </h2>
       {learned.fullRangeKm !== null && learned.kmPerDisplayedKm !== null ? (
         <>
-          <p className="text-xs text-text-dim">{t("vehicle.battery.learnedLabel")}</p>
+          <p className="text-xs text-text-muted">{t("vehicle.battery.learnedLabel")}</p>
           <p className="text-2xl font-bold text-primary-light">
             {t("vehicle.battery.approxKm", { km: fmt(learned.fullRangeKm, 0) })}
           </p>
-          <p className="mt-1 text-xs text-text-dim">
+          <p className="mt-1 text-xs text-text-muted">
             {t("vehicle.battery.basis", {
               count: learned.tripCount,
               ratio: fmt(learned.kmPerDisplayedKm, 2),
@@ -102,7 +102,7 @@ export function BatteryRangeCard() {
       )}
       {insights.months.length >= 2 && (
         <div className="mt-3" data-testid="battery-months">
-          <p className="text-xs text-text-dim">{t("vehicle.battery.monthsLabel")}</p>
+          <p className="text-xs text-text-muted">{t("vehicle.battery.monthsLabel")}</p>
           <ul className="mt-1 space-y-0.5 text-sm text-text">
             {insights.months.map((m) => (
               <li key={m.month} className="flex justify-between">
@@ -113,7 +113,7 @@ export function BatteryRangeCard() {
           </ul>
         </div>
       )}
-      <p className="mt-3 text-xs text-text-dim">
+      <p className="mt-3 text-xs text-text-muted">
         {t("vehicle.battery.note", { full: DISPLAYED_FULL_RANGE_KM })}
       </p>
     </section>

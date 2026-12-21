@@ -37,7 +37,9 @@ export function useSwipeNavigation() {
 
   const onTouchStart = useCallback((e: React.TouchEvent) => {
     const target = e.target as HTMLElement;
-    if (target.closest(IGNORE_SELECTORS)) {
+    // A ride in progress marks its screen with data-ride-lock: no tab change
+    // from anywhere (bottom nav included) until it's stopped.
+    if (target.closest(IGNORE_SELECTORS) || document.querySelector("[data-ride-lock]")) {
       ignored.current = true;
       return;
     }

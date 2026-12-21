@@ -89,8 +89,8 @@ describe("StatsPage i18n", () => {
 
     expect(screen.getByRole("heading", { name: "Statistiques" })).toBeTruthy();
     expect(screen.getByText("Ce mois")).toBeTruthy();
-    expect(screen.getByText("Distance Totale")).toBeTruthy();
-    expect(screen.getByText("CO₂ Économisé")).toBeTruthy();
+    expect(screen.getByText("Distance totale")).toBeTruthy();
+    expect(screen.getByText("CO₂ économisé")).toBeTruthy();
     expect(screen.getByText("Évolution")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Semaine" })).toBeTruthy();
     expect(screen.getByText("Activité récente")).toBeTruthy();
@@ -111,5 +111,19 @@ describe("StatsPage i18n", () => {
     expect(screen.getByText("Trend")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Week" })).toBeTruthy();
     expect(screen.getByText("Recent activity")).toBeTruthy();
+  });
+
+  it("hosts the full badge grid under #badges and links to the calculation sheet (F3, F50)", () => {
+    vi.spyOn(navigator, "language", "get").mockReturnValue("fr-FR");
+    const { container } = render(
+      <I18nProvider>
+        <StatsPage />
+      </I18nProvider>,
+    );
+
+    const badges = container.querySelector("#badges");
+    expect(badges).toBeTruthy();
+    expect(badges!.querySelectorAll("li")).toHaveLength(46);
+    expect(screen.getByRole("button", { name: "Comment c'est calculé ?" })).toBeTruthy();
   });
 });

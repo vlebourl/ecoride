@@ -1,28 +1,31 @@
-import type { Achievement, ChallengeProgressDto } from "@ecoride/shared/types";
+import type { Achievement } from "@ecoride/shared/types";
 import { BadgeGrid } from "@/components/badges/BadgeGrid";
-import { ChallengeCard } from "@/components/badges/ChallengeCard";
 import { useT } from "@/i18n/provider";
+import { ALL_BADGES_ANCHOR, type BadgeProgressStats } from "@/lib/badge-progress";
 
 type StatsBadgesSectionProps = {
   achievements: Achievement[];
-  challenges?: { week: ChallengeProgressDto; month: ChallengeProgressDto };
+  /** All-time totals, for progress toward locked badges. */
+  stats?: BadgeProgressStats;
 };
 
-export function StatsBadgesSection({ achievements, challenges }: StatsBadgesSectionProps) {
+/** The one home of the full badge grid (critique F3); Profil and Accueil link here. */
+export function StatsBadgesSection({ achievements, stats }: StatsBadgesSectionProps) {
   const t = useT();
 
   return (
-    <section className="space-y-4">
-      {challenges && (
-        <div className="space-y-3">
-          <ChallengeCard period="week" progress={challenges.week} />
-          <ChallengeCard period="month" progress={challenges.month} />
-        </div>
-      )}
-      <h3 className="text-sm font-bold uppercase tracking-[0.15em] text-on-surface-variant">
+    <section
+      id={ALL_BADGES_ANCHOR}
+      aria-labelledby="stats-badges-title"
+      className="scroll-mt-20 space-y-4"
+    >
+      <h2
+        id="stats-badges-title"
+        className="text-sm font-bold uppercase tracking-[0.15em] text-on-surface-variant"
+      >
         {t("stats.badges.title")}
-      </h3>
-      <BadgeGrid achievements={achievements} />
+      </h2>
+      <BadgeGrid achievements={achievements} stats={stats} />
     </section>
   );
 }

@@ -170,7 +170,7 @@ test.describe("Trip map bounds in bottom sheet (#103)", () => {
     const workerResponse = page.waitForResponse((response) =>
       /\/assets\/maplibre-gl-worker-[^/]+\.js(?:\?|$)/.test(response.url()),
     );
-    await page.getByText("+5.2 KM").click();
+    await page.getByText("+5,2 KM").click();
     const response = await workerResponse;
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toContain("javascript");

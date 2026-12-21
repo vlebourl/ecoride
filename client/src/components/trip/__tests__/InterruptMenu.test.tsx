@@ -26,6 +26,14 @@ describe("InterruptMenu", () => {
     expect(btn.getAttribute("aria-describedby")).toBe(reason.id);
   });
 
+  // Critique F42: "trop courte" said nothing about how far was left.
+  it("says how many metres are left and the minimum when the ride is too short", () => {
+    renderWithI18n(<InterruptMenu {...baseProps} canStop={false} distanceKm={0.004} />);
+    const btn = screen.getByRole("button", { name: "Enregistrer" }) as HTMLButtonElement;
+    const reason = screen.getByText("Encore 6 m (min. 10 m) pour enregistrer");
+    expect(btn.getAttribute("aria-describedby")).toBe(reason.id);
+  });
+
   it("enables Enregistrer when canStop is true", () => {
     renderWithI18n(<InterruptMenu {...baseProps} canStop={true} />);
     const btn = screen.getByRole("button", { name: "Enregistrer" }) as HTMLButtonElement;

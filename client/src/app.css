@@ -23,9 +23,13 @@
 
   /* Text */
   --color-text: #ffffff;
-  /* Both clear WCAG AA (4.5:1) on bg, surface and surface-container. */
-  --color-text-muted: #9aaab6;
-  --color-text-dim: #8a9ba8;
+  /* WCAG AA (4.5:1) for secondary text on every surface it sits on
+     (critique F47: text-dim on surface-high was 3.8:1, the manual-entry
+     placeholders and the idle light buttons).
+     text-muted: all surfaces, surface-highest included.
+     text-dim: every surface up to surface-high. */
+  --color-text-muted: #a9b7c2;
+  --color-text-dim: #9aaab6;
   --color-on-surface-variant: #a3b1ba;
 
   /* Borders & outline */

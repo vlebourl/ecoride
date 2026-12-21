@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { AdminStatsUser } from "@/hooks/queries";
 import { formatDate } from "@/lib/format-utils";
 import { useT } from "@/i18n/provider";
 import { fmt } from "@/lib/format-number";
+import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 
 type AdminUserDrawerProps = {
   selectedUser: AdminStatsUser | null;
@@ -29,6 +31,7 @@ export function AdminUserDrawer({
   onDeleteUser,
 }: AdminUserDrawerProps) {
   const t = useT();
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   if (!selectedUser) {
     return null;
@@ -47,7 +50,7 @@ export function AdminUserDrawer({
       >
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-text-dim">
+            <p className="text-xs font-bold uppercase tracking-widest text-text-muted">
               {t("admin.userPanel.userLabel")}
             </p>
             <h2 className="mt-1 text-xl font-black tracking-tight text-text">
@@ -58,7 +61,7 @@ export function AdminUserDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-text-dim transition-colors hover:bg-surface-high hover:text-text"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-high hover:text-text"
             aria-label={t("admin.userPanel.closeAria")}
           >
             <X size={18} />
@@ -101,7 +104,7 @@ export function AdminUserDrawer({
                 }
                 className={`rounded-xl px-4 py-3 text-left text-sm font-bold transition-colors disabled:opacity-50 ${
                   selectedUser.isAdmin
-                    ? "bg-danger/15 text-danger"
+                    ? "bg-surface-high text-text"
                     : "bg-primary/20 text-primary-light"
                 }`}
               >
@@ -130,27 +133,33 @@ export function AdminUserDrawer({
               <button
                 type="button"
                 disabled={userActionBusy || isCurrentUser}
-                onClick={() => {
-                  if (
-                    !window.confirm(
-                      t("admin.userPanel.deleteConfirm", { email: selectedUser.email }),
-                    )
-                  ) {
-                    return;
-                  }
-                  onDeleteUser(selectedUser);
-                }}
-                className="rounded-xl bg-danger/15 px-4 py-3 text-left text-sm font-bold text-danger transition-colors disabled:opacity-50"
+                onClick={() => setConfirmDeleteId(selectedUser.id)}
+                className="rounded-xl bg-danger-fill px-4 py-3 text-left text-sm font-bold text-white transition-colors disabled:opacity-50"
               >
                 {t("admin.userPanel.deleteUser")}
               </button>
               {isCurrentUser && (
-                <p className="text-xs text-text-dim">{t("admin.userPanel.selfWarning")}</p>
+                <p className="text-xs text-text-muted">{t("admin.userPanel.selfWarning")}</p>
               )}
             </div>
           </section>
         </div>
       </div>
+
+      <ConfirmSheet
+        open={confirmDeleteId === selectedUser.id}
+        tone="danger"
+        title={t("admin.userPanel.deleteConfirm", { email: selectedUser.email })}
+        confirmLabel={t("admin.userPanel.deleteConfirmAction")}
+        pending={userActionBusy}
+        onConfirm={() => {
+          setConfirmDeleteId(null);
+          onDeleteUser(selectedUser);
+        }}
+        onCancel={() => setConfirmDeleteId(null)}
+      >
+        {t("admin.userPanel.deleteConfirmBody")}
+      </ConfirmSheet>
     </div>,
     document.body,
   );

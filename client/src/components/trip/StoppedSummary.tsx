@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, CloudOff } from "lucide-react";
 import { useT } from "@/i18n/provider";
 import { fmt } from "@/lib/format-number";
+import { canSaveTrip } from "@/lib/trip-thresholds";
 
 export interface StoppedSummaryProps {
   distance: number;
@@ -67,14 +68,14 @@ export function StoppedSummary({
           <button
             type="button"
             onClick={onSave}
-            disabled={isSaving || distance < 0.01}
-            title={distance < 0.01 ? t("trip.stopped.tooShortTitle") : undefined}
+            disabled={isSaving || !canSaveTrip(distance)}
+            title={!canSaveTrip(distance) ? t("trip.stopped.tooShortTitle") : undefined}
             className="flex-1 rounded-xl bg-primary py-4 text-sm font-black uppercase tracking-widest text-bg active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSaving ? "..." : t("trip.stopped.save")}
           </button>
         </div>
-        {distance < 0.01 && (
+        {!canSaveTrip(distance) && (
           <p className="mt-3 text-center text-xs text-text-muted">
             {t("trip.stopped.tooShortMsg")}
           </p>

@@ -69,6 +69,7 @@ vi.mock("@/hooks/queries", () => ({
       },
     },
   }),
+  useAchievements: () => ({ data: [], isPending: false }),
   useActiveAnnouncement: () => useActiveAnnouncementMock(),
 }));
 

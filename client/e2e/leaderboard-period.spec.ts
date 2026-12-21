@@ -7,7 +7,7 @@ import { test, expect } from "@playwright/test";
  * 1. The leaderboard page loads without crashing
  * 2. The period switcher buttons (Semaine, Mois, Tout) are visible
  * 3. Clicking a period button updates the active state
- * 4. The category switcher buttons (CO₂, Série, Trajets, Vitesse) are visible
+ * 4. The category switcher text buttons (CO₂, Série, Trajets, Vitesse, Économies, Distance) are visible
  * 5. Clicking a category button updates the active state
  */
 
@@ -141,15 +141,13 @@ test.describe("Leaderboard period filter", () => {
     const errorBoundary = page.getByText("Une erreur est survenue");
     await expect(errorBoundary).not.toBeVisible({ timeout: 3000 });
 
-    // Category switcher should be visible with all 5 icon buttons
+    // Category switcher: six text buttons (F21)
     const catSwitcher = page.getByTestId("category-switcher");
     await expect(catSwitcher).toBeVisible();
 
-    await expect(catSwitcher.getByLabel("CO₂")).toBeVisible();
-    await expect(catSwitcher.getByLabel("Série")).toBeVisible();
-    await expect(catSwitcher.getByLabel("Trajets")).toBeVisible();
-    await expect(catSwitcher.getByLabel("Vitesse")).toBeVisible();
-    await expect(catSwitcher.getByLabel("€")).toBeVisible();
+    for (const name of ["CO₂", "Série", "Trajets", "Vitesse", "Économies", "Distance"]) {
+      await expect(catSwitcher.getByRole("button", { name })).toBeVisible();
+    }
   });
 
   test("clicking a category button updates active state", async ({ page }) => {
@@ -159,15 +157,30 @@ test.describe("Leaderboard period filter", () => {
     await expect(catSwitcher).toBeVisible();
 
     // "CO₂" should be active by default
-    const co2Btn = catSwitcher.getByLabel("CO₂");
+    const co2Btn = catSwitcher.getByRole("button", { name: "CO₂" });
+    await expect(co2Btn).toHaveAttribute("aria-pressed", "true");
     await expect(co2Btn).toHaveClass(/bg-primary/);
 
     // Click "Série" and verify it becomes active
-    const serieBtn = catSwitcher.getByLabel("Série");
+    const serieBtn = catSwitcher.getByRole("button", { name: "Série" });
     await serieBtn.click();
+    await expect(serieBtn).toHaveAttribute("aria-pressed", "true");
     await expect(serieBtn).toHaveClass(/bg-primary/);
 
-    // "CO₂" should no longer have the active style
-    await expect(co2Btn).toHaveClass(/bg-surface-high/);
+    // "CO₂" should no longer be active
+    await expect(co2Btn).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("empty ranking offers a way to start a ride", async ({ page }) => {
+    await page.goto("/leaderboard", { waitUntil: "networkidle" });
+
+    const empty = page.getByTestId("leaderboard-empty");
+    await expect(empty).toContainText("Personne n'a encore roulé");
+    await page.getByTestId("period-switcher").getByText("Semaine").click();
+    await expect(empty).toContainText("Personne n'a roulé cette semaine");
+    await expect(empty.getByRole("link", { name: /Démarrer un trajet/ })).toHaveAttribute(
+      "href",
+      "/trip",
+    );
   });
 });

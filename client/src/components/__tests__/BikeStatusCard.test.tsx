@@ -34,8 +34,9 @@ describe("BikeStatusCard", () => {
     });
     renderCard();
     const card = screen.getByTestId("bike-status-card");
-    expect(card.textContent).toContain("72%");
-    expect(card.textContent).toContain("41 km");
+    // Range first, the derived % after it as an estimate (critique F7).
+    const battery = screen.getByTestId("bike-status-battery");
+    expect(battery.textContent).toMatch(/^Autonomie41\s*km72\s*%\s*estimé$/);
     expect(card.textContent).toContain("Off-Road");
     expect(card.textContent).toContain("Phare allumé");
     expect(

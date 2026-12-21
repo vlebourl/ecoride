@@ -1,0 +1,139 @@
+import { test, expect, type Page } from "@playwright/test";
+import { stubConnectedSuper73 } from "./fixtures/super73";
+
+// Landscape mode for a phone held sideways (Pixel 9: 915×412 CSS px).
+// The `land:` variant (app.css) applies when the viewport is landscape AND at
+// most 500px tall, so tablets and desktops keep the portrait layout.
+
+const PIXEL_9_LANDSCAPE = { width: 915, height: 412 };
+const PIXEL_9_PORTRAIT = { width: 412, height: 915 };
+
+async function stubApi(page: Page) {
+  await page.route("**/api/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, data: {} }),
+    }),
+  );
+}
+
+test.beforeEach(async ({ context, page }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 48.8566, longitude: 2.3522 });
+  await stubApi(page);
+});
+
+test("the manifest no longer locks the PWA to portrait", async ({ request }) => {
+  const res = await request.get("/manifest.webmanifest");
+  expect(res.ok()).toBe(true);
+  const manifest = (await res.json()) as { orientation?: string };
+  expect(manifest.orientation).not.toBe("portrait");
+});
+
+test.describe("phone held sideways", () => {
+  test.use({ viewport: PIXEL_9_LANDSCAPE, hasTouch: true, isMobile: true });
+
+  test("navigation becomes a full-height rail on the left edge", async ({ page }) => {
+    await page.goto("/trip", { waitUntil: "load" });
+    const nav = page.getByRole("navigation", { name: "Navigation principale" });
+    await expect(nav).toBeVisible();
+    const box = (await nav.boundingBox())!;
+
+    expect(box.x).toBe(0);
+    expect(box.y).toBe(0);
+    expect(box.height).toBe(PIXEL_9_LANDSCAPE.height);
+    expect(box.width).toBeLessThan(120);
+
+    // Every tab stays reachable and keeps a 44px touch target.
+    const links = nav.getByRole("link");
+    await expect(links).toHaveCount(5);
+    for (const link of await links.all()) {
+      const linkBox = (await link.boundingBox())!;
+      expect(linkBox.height).toBeGreaterThanOrEqual(44);
+      expect(linkBox.y + linkBox.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
+    }
+  });
+
+  test("idle trip page: map on the left, actions in a right column", async ({ page }) => {
+    await page.goto("/trip", { waitUntil: "load" });
+    const start = page.getByRole("button", { name: /démarrer/i });
+    await expect(start).toBeVisible({ timeout: 5000 });
+
+    const map = (await page.getByTestId("idle-map").boundingBox())!;
+    const startBox = (await start.boundingBox())!;
+
+    // Before landscape support the map was squeezed into a ~40px strip.
+    expect(map.height).toBeGreaterThan(PIXEL_9_LANDSCAPE.height * 0.7);
+    expect(startBox.x).toBeGreaterThanOrEqual(map.x + map.width);
+    // Primary action stays fully on screen, no page scroll.
+    expect(startBox.y + startBox.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+
+  test("tracking: dashboard and controls sit beside a full-height map", async ({ page }) => {
+    await page.goto("/trip", { waitUntil: "load" });
+    await page.getByRole("button", { name: /démarrer/i }).click();
+
+    const map = page.getByTestId("tracking-map");
+    await expect(map).toBeVisible({ timeout: 5000 });
+    const mapBox = (await map.boundingBox())!;
+    const heroBox = (await page.getByTestId("tracking-hero").boundingBox())!;
+    const interrupt = (await page.getByRole("button", { name: /interrompre/i }).boundingBox())!;
+
+    expect(mapBox.height).toBeGreaterThan(PIXEL_9_LANDSCAPE.height * 0.7);
+    expect(heroBox.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width);
+    expect(interrupt.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width);
+    expect(interrupt.y).toBeGreaterThan(heroBox.y);
+    expect(interrupt.y + interrupt.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
+  });
+});
+
+test.describe("phone held sideways, Super73 connected", () => {
+  test.use({ viewport: PIXEL_9_LANDSCAPE, hasTouch: true, isMobile: true });
+
+  // Regression: with the bike connected, the assist/class gauges made the
+  // dashboard tall enough to push Interrompre and the mode button 13px below
+  // the screen, inside a column that scrolled with no visible cue.
+  test("tracking keeps Interrompre and the mode button fully on screen", async ({ page }) => {
+    await page.unrouteAll();
+    await stubConnectedSuper73(page);
+    await page.goto("/trip", { waitUntil: "load" });
+    await expect(page.getByTestId("headlight-indicator")).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: /démarrer/i }).click();
+    await expect(page.getByTestId("hero-gauge-left").getByRole("img")).toBeVisible({
+      timeout: 5000,
+    });
+
+    for (const control of [
+      page.getByRole("button", { name: /interrompre/i }),
+      page.getByRole("button", { name: /^mode /i }),
+    ]) {
+      const box = (await control.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
+      expect(box.x + box.width).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.width);
+    }
+  });
+});
+
+test.describe("same phone upright", () => {
+  test.use({ viewport: PIXEL_9_PORTRAIT, hasTouch: true, isMobile: true });
+
+  test("keeps the bottom nav and the stacked trip page", async ({ page }) => {
+    await page.goto("/trip", { waitUntil: "load" });
+    const nav = (await page
+      .getByRole("navigation", { name: "Navigation principale" })
+      .boundingBox())!;
+    expect(nav.y + nav.height).toBe(PIXEL_9_PORTRAIT.height);
+    expect(nav.width).toBe(PIXEL_9_PORTRAIT.width);
+
+    const start = page.getByRole("button", { name: /démarrer/i });
+    await expect(start).toBeVisible({ timeout: 5000 });
+    const map = (await page.getByTestId("idle-map").boundingBox())!;
+    const startBox = (await start.boundingBox())!;
+    expect(startBox.y).toBeGreaterThanOrEqual(map.y + map.height);
+  });
+});

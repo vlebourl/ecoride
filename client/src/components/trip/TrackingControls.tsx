@@ -11,11 +11,11 @@ export interface TrackingControlsProps {
 export function TrackingControls({ isPaused, onInterrupt, super73Enabled }: TrackingControlsProps) {
   const t = useT();
   return (
-    <div className="flex gap-3 px-6 py-4">
+    <div className="flex gap-3 px-6 py-4 land:py-3">
       {super73Enabled && <Super73ModeButton enabled compact />}
       <button
         onClick={onInterrupt}
-        className={`flex flex-1 items-center justify-center gap-4 rounded-xl py-6 shadow-[0px_20px_40px_rgba(0,0,0,0.4)] active:scale-95 ${
+        className={`flex min-w-0 flex-1 items-center justify-center gap-4 rounded-xl py-6 land:gap-2 shadow-[0px_20px_40px_rgba(0,0,0,0.4)] active:scale-95 ${
           isPaused ? "bg-warning/20" : "bg-danger"
         }`}
         aria-label={
@@ -24,7 +24,7 @@ export function TrackingControls({ isPaused, onInterrupt, super73Enabled }: Trac
       >
         <Pause size={28} className={isPaused ? "text-warning" : "text-text"} fill="currentColor" />
         <span
-          className={`text-xl font-black uppercase tracking-widest ${
+          className={`truncate text-xl font-black uppercase tracking-widest land:text-lg land:tracking-wider ${
             isPaused ? "text-warning" : "text-text"
           }`}
         >

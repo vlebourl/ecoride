@@ -397,7 +397,7 @@ export function TripPage() {
 
   return (
     <div
-      className="relative flex h-[calc(100dvh_-_4rem_-_env(safe-area-inset-top,0px)_-_env(safe-area-inset-bottom,0px))] flex-col overflow-hidden"
+      className="relative flex h-[calc(100dvh_-_4rem_-_env(safe-area-inset-top,0px)_-_env(safe-area-inset-bottom,0px))] flex-col overflow-hidden land:h-[calc(100dvh_-_env(safe-area-inset-top,0px)_-_env(safe-area-inset-bottom,0px))]"
       data-testid="trip-page-root"
     >
       <PageHeader
@@ -450,43 +450,60 @@ export function TripPage() {
         </div>
       )}
 
-      {/* === TRACKING MODE: dashboard first, map below === */}
-      {uiState === "tracking" && (
-        <>
-          <TrackingDashboard
-            isPaused={gps.state.isPaused}
-            speedKmh={effectiveSpeedKmh}
-            distance={distance}
-            co2Saved={co2Saved}
-            elapsed={elapsed}
-            formatTime={formatTime}
-            assistLevel={assistLevel}
-            classeLevel={classeLevel}
-          />
-
-          {navigation.destination && (
-            <NavigationBanner
-              nextInstruction={navigation.nextInstruction}
-              distanceToNextStep={navigation.distanceToNextStep}
-              isRecalculating={navigation.isLoading}
-              isArrived={navigation.isArrived}
-              maneuverType={navigation.currentStepType}
-            />
-          )}
-
-          {s73Connected &&
-            rangeKmForAlert !== null &&
-            isRangeShort(rangeKmForAlert, navigation.totalRemaining) && (
-              <RangeAlert
-                rangeKm={rangeKmForAlert}
-                remainingKm={(navigation.totalRemaining ?? 0) / 1000}
-                canSwitchToEco={ble.bikeState?.mode !== "eco" || ble.tripModeSelection !== "eco"}
-                onSwitchToEco={() => void ble.selectEco()}
+      {/* Portrait: one column — dashboard, map, then actions. The two panel
+          wrappers are `display: contents` there, so their children stay direct
+          flex items of this column.
+          Sideways phone (`land:`): the map fills the left column at full height
+          and both panels stack in a right column, dashboard on top and actions
+          at the bottom, so a handlebar-mounted phone keeps a usable map. */}
+      <div className="flex min-h-0 flex-1 flex-col land:grid land:grid-cols-[minmax(0,1fr)_minmax(19rem,42%)] land:grid-rows-[minmax(0,1fr)_auto]">
+        <div
+          className="contents land:col-start-2 land:row-start-1 land:block land:min-h-0 land:overflow-y-auto"
+          data-testid="trip-panel-top"
+        >
+          {/* === TRACKING MODE: dashboard first, map below === */}
+          {uiState === "tracking" && (
+            <>
+              <TrackingDashboard
+                isPaused={gps.state.isPaused}
+                speedKmh={effectiveSpeedKmh}
+                distance={distance}
+                co2Saved={co2Saved}
+                elapsed={elapsed}
+                formatTime={formatTime}
+                assistLevel={assistLevel}
+                classeLevel={classeLevel}
               />
-            )}
 
+              {navigation.destination && (
+                <NavigationBanner
+                  nextInstruction={navigation.nextInstruction}
+                  distanceToNextStep={navigation.distanceToNextStep}
+                  isRecalculating={navigation.isLoading}
+                  isArrived={navigation.isArrived}
+                  maneuverType={navigation.currentStepType}
+                />
+              )}
+
+              {s73Connected &&
+                rangeKmForAlert !== null &&
+                isRangeShort(rangeKmForAlert, navigation.totalRemaining) && (
+                  <RangeAlert
+                    rangeKm={rangeKmForAlert}
+                    remainingKm={(navigation.totalRemaining ?? 0) / 1000}
+                    canSwitchToEco={
+                      ble.bikeState?.mode !== "eco" || ble.tripModeSelection !== "eco"
+                    }
+                    onSwitchToEco={() => void ble.selectEco()}
+                  />
+                )}
+            </>
+          )}
+        </div>
+
+        {uiState === "tracking" && (
           <div
-            className="relative min-h-0 flex-1 overflow-hidden"
+            className="relative min-h-0 flex-1 overflow-hidden land:col-start-1 land:row-span-2 land:row-start-1"
             data-testid="tracking-map"
             data-heading={gps.state.heading ?? 0}
             data-map-orientation={orientation}
@@ -539,131 +556,139 @@ export function TripPage() {
               </div>
             </div>
           </div>
-        </>
-      )}
+        )}
 
-      {/* === IDLE / STOPPED / MANUAL: full map === */}
-      {uiState !== "tracking" && (
-        <div className="relative min-h-0 flex-1" data-testid="idle-map">
-          <TripMapCanvas
-            mapRef={idleMapRef}
-            initialViewState={{
-              longitude: currentPos[1],
-              latitude: currentPos[0],
-              zoom: 15,
-              bearing: 0,
-              pitch: 0,
-            }}
-            mapStyle={MAP_STYLE}
-            webGLSupported={webGLSupported}
-            webglLost={webglLost}
-            mapLoadError={mapLoadError}
-            currentPos={currentPos}
-            currentHeading={null}
-            showHeadingMarker={false}
-            rotateHeadingMarker={false}
-            routeGeoJSON={fullRouteGeoJSON}
-            routeSourceId="nav-route-idle"
-            routeLayerId="nav-route-idle-line"
-            traceGeoJSON={traceGeoJSON}
-            hasSpeedData={hasSpeedData}
-            showTrace={positions.length > 1}
-            traceSourceId="trace-idle"
-            destination={navigation.destination}
-            onLoad={handleIdleMapLoad}
-            onError={handleMapLoadError}
-          />
-        </div>
-      )}
+        {/* === IDLE / STOPPED / MANUAL: full map === */}
+        {uiState !== "tracking" && (
+          <div
+            className="relative min-h-0 flex-1 land:col-start-1 land:row-span-2 land:row-start-1"
+            data-testid="idle-map"
+          >
+            <TripMapCanvas
+              mapRef={idleMapRef}
+              initialViewState={{
+                longitude: currentPos[1],
+                latitude: currentPos[0],
+                zoom: 15,
+                bearing: 0,
+                pitch: 0,
+              }}
+              mapStyle={MAP_STYLE}
+              webGLSupported={webGLSupported}
+              webglLost={webglLost}
+              mapLoadError={mapLoadError}
+              currentPos={currentPos}
+              currentHeading={null}
+              showHeadingMarker={false}
+              rotateHeadingMarker={false}
+              routeGeoJSON={fullRouteGeoJSON}
+              routeSourceId="nav-route-idle"
+              routeLayerId="nav-route-idle-line"
+              traceGeoJSON={traceGeoJSON}
+              hasSpeedData={hasSpeedData}
+              showTrace={positions.length > 1}
+              traceSourceId="trace-idle"
+              destination={navigation.destination}
+              onLoad={handleIdleMapLoad}
+              onError={handleMapLoadError}
+            />
+          </div>
+        )}
 
-      {/* Stopped summary */}
-      {uiState === "stopped" && (
-        <StoppedSummary
-          distance={distance}
-          co2Saved={co2Saved}
-          elapsed={elapsed}
-          formatTime={formatTime}
-          onAbandon={() => {
-            if (window.confirm(t("trip.confirm.abandon"))) {
-              recovery.setPendingBackup(null);
-              clearStoppedSession();
-              setUiState("idle");
-              recovery.clearSession();
-              gps.reset();
-            }
-          }}
-          onSave={() => {
-            if (window.confirm(t("trip.confirm.save"))) {
-              handleSaveTrip(distance, elapsed, recovery.sessionRef.current);
-            }
-          }}
-          isSaving={createTrip.isPending}
-          sessionPersistFailed={recovery.sessionPersistFailed}
-          saveError={saveError}
-        />
-      )}
-
-      {/* Manual entry */}
-      {uiState === "manual" && (
-        <ManualEntryForm
-          manualKm={manual.manualKm}
-          setManualKm={manual.setManualKm}
-          manualMinutes={manual.manualMinutes}
-          setManualMinutes={manual.setManualMinutes}
-          manualPresetId={manual.manualPresetId}
-          setManualPresetId={manual.setManualPresetId}
-          manualStartedAt={manual.manualStartedAt}
-          setManualStartedAt={manual.setManualStartedAt}
-          onPresetChange={manual.handleManualPresetChange}
-          tripPresets={tripPresets}
-          onSubmit={(km, durationSec, startedAtIso) =>
-            handleSaveTrip(km, durationSec, null, startedAtIso)
-          }
-          onCancel={() => {
-            manual.resetManualForm();
-            setUiState("idle");
-          }}
-          isSaving={createTrip.isPending}
-          saveError={saveError}
-        />
-      )}
-
-      {/* Action buttons */}
-      {uiState === "idle" && (
-        <TripIdleActions
-          isSaving={createTrip.isPending}
-          destination={navigation.destination}
-          destinationLoading={navigation.isLoading}
-          onStart={startTracking}
-          super73Enabled={profileData?.user?.super73Enabled}
-          onOpenDestinationSearch={() => setShowDestinationSearch(true)}
-          onClearDestination={() => navigation.clearRoute()}
-          onOpenManual={() => {
-            manual.resetManualForm();
-            setUiState("manual");
-          }}
-        />
-      )}
-
-      {uiState === "tracking" && (
-        <>
-          <TrackingControls
-            isPaused={gps.state.isPaused}
-            onInterrupt={handleInterrupt}
-            super73Enabled={profileData?.user?.super73Enabled}
-          />
-
-          {interruptMenuOpen && (
-            <InterruptMenu
-              onResume={handleResumeFromInterrupt}
-              onStop={handleStopFromInterrupt}
-              onAbandon={handleAbandonFromInterrupt}
-              onClose={() => setInterruptMenuOpen(false)}
-              canStop={distance >= 0.01}
+        <div
+          className="contents land:col-start-2 land:row-start-2 land:flex land:max-h-[calc(100dvh_-_4rem)] land:flex-col land:justify-end-safe land:overflow-y-auto"
+          data-testid="trip-panel-bottom"
+        >
+          {/* Stopped summary */}
+          {uiState === "stopped" && (
+            <StoppedSummary
+              distance={distance}
+              co2Saved={co2Saved}
+              elapsed={elapsed}
+              formatTime={formatTime}
+              onAbandon={() => {
+                if (window.confirm(t("trip.confirm.abandon"))) {
+                  recovery.setPendingBackup(null);
+                  clearStoppedSession();
+                  setUiState("idle");
+                  recovery.clearSession();
+                  gps.reset();
+                }
+              }}
+              onSave={() => {
+                if (window.confirm(t("trip.confirm.save"))) {
+                  handleSaveTrip(distance, elapsed, recovery.sessionRef.current);
+                }
+              }}
+              isSaving={createTrip.isPending}
+              sessionPersistFailed={recovery.sessionPersistFailed}
+              saveError={saveError}
             />
           )}
-        </>
-      )}
+
+          {/* Manual entry */}
+          {uiState === "manual" && (
+            <ManualEntryForm
+              manualKm={manual.manualKm}
+              setManualKm={manual.setManualKm}
+              manualMinutes={manual.manualMinutes}
+              setManualMinutes={manual.setManualMinutes}
+              manualPresetId={manual.manualPresetId}
+              setManualPresetId={manual.setManualPresetId}
+              manualStartedAt={manual.manualStartedAt}
+              setManualStartedAt={manual.setManualStartedAt}
+              onPresetChange={manual.handleManualPresetChange}
+              tripPresets={tripPresets}
+              onSubmit={(km, durationSec, startedAtIso) =>
+                handleSaveTrip(km, durationSec, null, startedAtIso)
+              }
+              onCancel={() => {
+                manual.resetManualForm();
+                setUiState("idle");
+              }}
+              isSaving={createTrip.isPending}
+              saveError={saveError}
+            />
+          )}
+
+          {/* Action buttons */}
+          {uiState === "idle" && (
+            <TripIdleActions
+              isSaving={createTrip.isPending}
+              destination={navigation.destination}
+              destinationLoading={navigation.isLoading}
+              onStart={startTracking}
+              super73Enabled={profileData?.user?.super73Enabled}
+              onOpenDestinationSearch={() => setShowDestinationSearch(true)}
+              onClearDestination={() => navigation.clearRoute()}
+              onOpenManual={() => {
+                manual.resetManualForm();
+                setUiState("manual");
+              }}
+            />
+          )}
+
+          {uiState === "tracking" && (
+            <>
+              <TrackingControls
+                isPaused={gps.state.isPaused}
+                onInterrupt={handleInterrupt}
+                super73Enabled={profileData?.user?.super73Enabled}
+              />
+
+              {interruptMenuOpen && (
+                <InterruptMenu
+                  onResume={handleResumeFromInterrupt}
+                  onStop={handleStopFromInterrupt}
+                  onAbandon={handleAbandonFromInterrupt}
+                  onClose={() => setInterruptMenuOpen(false)}
+                  canStop={distance >= 0.01}
+                />
+              )}
+            </>
+          )}
+        </div>
+      </div>
 
       <DestinationSearch
         open={showDestinationSearch}

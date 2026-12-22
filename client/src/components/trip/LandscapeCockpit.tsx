@@ -1,5 +1,6 @@
 import { Pause } from "lucide-react";
 import { HeadlightIndicator } from "./HeadlightIndicator";
+import { RollingOdometer } from "./RollingOdometer";
 import { Super73ModeButton } from "@/components/Super73ModeButton";
 import { useT } from "@/i18n/provider";
 import { fmt } from "@/lib/format-number";
@@ -12,6 +13,7 @@ import {
   dialTicks,
   polar,
   SPEED_DIAL,
+  TRIP_DRUMS,
   valueAngle,
 } from "@/lib/cockpit-gauge";
 import type { TrackingBikeReading } from "@/hooks/useRideBikeReading";
@@ -22,12 +24,19 @@ import type { TrackingBikeReading } from "@/hooks/useRideBikeReading";
  * « compteur au centre »).
  *
  * - Centre: one big needle speedometer. The assistance level is the ring of
- *   four segments inside it and the mode sits on its face, so the three things
- *   read mid-ride share one glance.
+ *   four segments inside it. Under the speed, the bike's total distance on a
+ *   rolling odometer (Vincent's ask); without an odometer reading the mode
+ *   takes that place. The mode also shows on the mode button.
  * - Left: the battery dial (needle, range, estimated charge) and the trip figures.
  * - Right: the ride controls. The headlight is set once per ride, so it is a
  *   small button; the flash and the mode switch are hit blind with winter
  *   gloves, so they take the room.
+ *
+ * Sideways without the bike (or with it disconnected), Vincent's pick « B ·
+ * carte en colonne »: the map keeps a column on the left (placed by TripPage),
+ * the same speedometer sits beside it with the ride's distance on its rolling
+ * counter, the average as a green arc and the top speed as an orange mark, and
+ * a right column carries the figures and the interrupt button.
  *
  * Every figure comes from the bike or the phone; nothing is invented.
  */
@@ -49,6 +58,10 @@ export interface LandscapeCockpitProps {
   bike: TrackingBikeReading | null;
   odometerKm: number | null;
   gpsAccuracy: number | null;
+  /** False: the cockpit without the bike, beside the map. */
+  bikeConnected: boolean;
+  /** Top speed of the ride so far (lib/ride-max-speed.ts). */
+  maxSpeedKmh: number | null;
   onInterrupt: () => void;
 }
 
@@ -62,55 +75,146 @@ const MODE_TEXT_FILL: Record<string, string> = {
 };
 
 export function LandscapeCockpit(props: LandscapeCockpitProps) {
+  return props.bikeConnected ? <BikeCockpit {...props} /> : <MinimalCockpit {...props} />;
+}
+
+function CockpitHeader({ gpsAccuracy }: { gpsAccuracy: number | null }) {
   const t = useT();
   const clock = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="flex items-center justify-between px-1 text-xs font-bold text-text-muted">
+      <span className="text-lg font-black tabular-nums text-text">{clock}</span>
+      {gpsAccuracy != null && (
+        <span className="tabular-nums" data-testid="cockpit-gps">
+          {t("trip.cockpit.gpsAccuracy", { m: fmt(gpsAccuracy, 0) })}
+        </span>
+      )}
+    </div>
+  );
+}
 
+function InterruptButton({
+  isPaused,
+  onInterrupt,
+  className = "min-h-0 flex-1",
+}: {
+  isPaused: boolean;
+  onInterrupt: () => void;
+  className?: string;
+}) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={onInterrupt}
+      aria-label={
+        isPaused ? t("trip.controls.openInterruptMenuAria") : t("trip.controls.interruptAria")
+      }
+      className={`flex items-center justify-center gap-2 rounded-2xl active:scale-95 ${className} ${
+        isPaused ? "bg-warning/20 text-warning" : "bg-danger-fill text-text"
+      }`}
+    >
+      <Pause size={26} fill="currentColor" aria-hidden />
+      <span aria-hidden className="whitespace-nowrap text-xs font-black uppercase tracking-wider">
+        {isPaused ? t("trip.controls.interrupted") : t("trip.controls.interrupt")}
+      </span>
+    </button>
+  );
+}
+
+function BikeCockpit(props: LandscapeCockpitProps) {
+  const t = useT();
   return (
     <section
       aria-label={t("trip.cockpit.aria")}
       data-testid="landscape-cockpit"
+      data-variant="bike"
       className={`${props.className ?? ""} min-h-0 gap-2 p-2`}
     >
       <div className="flex w-56 shrink-0 flex-col gap-1.5">
-        <div className="flex items-center justify-between px-1 text-xs font-bold text-text-muted">
-          <span className="text-lg font-black tabular-nums text-text">{clock}</span>
-          {props.gpsAccuracy != null && (
-            <span className="tabular-nums" data-testid="cockpit-gps">
-              {t("trip.cockpit.gpsAccuracy", { m: fmt(props.gpsAccuracy, 0) })}
-            </span>
-          )}
-        </div>
+        <CockpitHeader gpsAccuracy={props.gpsAccuracy} />
         {props.bike && <BatteryDial bike={props.bike} />}
         <TripFigures {...props} />
       </div>
 
-      <Speedometer {...props} />
+      <Speedometer {...props} className="max-w-[48%]" />
 
       <div className="flex min-w-0 flex-1 flex-col gap-2" data-testid="cockpit-controls">
         <HeadlightIndicator variant="cockpit" />
         <div className="flex min-h-0 flex-[1.4]">
           <Super73ModeButton enabled compact large />
         </div>
-        <button
-          type="button"
-          onClick={props.onInterrupt}
-          aria-label={
-            props.isPaused
-              ? t("trip.controls.openInterruptMenuAria")
-              : t("trip.controls.interruptAria")
-          }
-          className={`flex min-h-0 flex-1 items-center justify-center gap-2 rounded-2xl active:scale-95 ${
-            props.isPaused ? "bg-warning/20 text-warning" : "bg-danger-fill text-text"
-          }`}
-        >
-          <Pause size={26} fill="currentColor" aria-hidden />
-          <span
-            aria-hidden
-            className="whitespace-nowrap text-xs font-black uppercase tracking-wider"
-          >
-            {props.isPaused ? t("trip.controls.interrupted") : t("trip.controls.interrupt")}
-          </span>
-        </button>
+        <InterruptButton isPaused={props.isPaused} onInterrupt={props.onInterrupt} />
+      </div>
+    </section>
+  );
+}
+
+function MinimalCockpit(props: LandscapeCockpitProps) {
+  const t = useT();
+  const average = averageSpeedKmh(props.distance, props.elapsed);
+  const figures = [
+    {
+      id: "time",
+      value: props.formatTime(props.elapsed),
+      unit: "",
+      label: t("trip.cockpit.duration"),
+    },
+    {
+      id: "average",
+      value: average != null ? fmt(average, 1) : "—",
+      unit: t("trip.dashboard.speedUnit"),
+      label: t("trip.cockpit.average"),
+    },
+    {
+      id: "max",
+      value: props.maxSpeedKmh != null ? fmt(props.maxSpeedKmh, 1) : "—",
+      unit: t("trip.dashboard.speedUnit"),
+      label: t("trip.cockpit.max"),
+    },
+    { id: "co2", value: fmt(props.co2Saved, 1), unit: "kg", label: t("trip.cockpit.co2") },
+  ];
+  return (
+    <section
+      aria-label={t("trip.cockpit.ariaMinimal")}
+      data-testid="landscape-cockpit"
+      data-variant="minimal"
+      className={`${props.className ?? ""} min-h-0 gap-2 p-2`}
+    >
+      <Speedometer {...props} className="max-w-[72%]" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-testid="cockpit-controls">
+        <CockpitHeader gpsAccuracy={props.gpsAccuracy} />
+        {/* Vincent: « réduire un peu la taille de interrompre et agrandir le
+            reste » — the figures share the height, the button keeps a fixed,
+            still glove-size, 6rem. */}
+        <dl className="flex min-h-0 flex-1 flex-col gap-1.5" data-testid="cockpit-figures">
+          {figures.map((f) => (
+            <div
+              key={f.id}
+              className={`${CARD} flex min-h-0 flex-1 flex-col justify-center px-2.5`}
+              data-testid={`cockpit-figure-${f.id}`}
+            >
+              <dt
+                className={`text-xs font-bold ${f.id === "co2" ? "text-primary-light" : "text-text-muted"}`}
+              >
+                {f.label}
+              </dt>
+              <dd
+                className={`whitespace-nowrap text-[26px] font-black leading-none tabular-nums ${
+                  f.id === "co2" ? "text-primary-light" : "text-text"
+                }`}
+              >
+                {f.value}
+                {f.unit && <span className="text-sm font-bold text-text-muted"> {f.unit}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <InterruptButton
+          isPaused={props.isPaused}
+          onInterrupt={props.onInterrupt}
+          className="h-24 flex-none"
+        />
       </div>
     </section>
   );
@@ -119,10 +223,23 @@ export function LandscapeCockpit(props: LandscapeCockpitProps) {
 function speedometerAria(
   t: ReturnType<typeof useT>,
   speedText: string,
-  { modeLabel, classeLevel, assistLevel }: LandscapeCockpitProps,
+  {
+    modeLabel,
+    classeLevel,
+    assistLevel,
+    bikeConnected,
+    distance,
+    elapsed,
+    maxSpeedKmh,
+  }: LandscapeCockpitProps,
 ): string {
+  const average = bikeConnected ? null : averageSpeedKmh(distance, elapsed);
   return [
     t("trip.cockpit.speedAria", { speed: speedText }),
+    average != null ? t("trip.cockpit.averageAria", { speed: fmt(average, 1) }) : null,
+    !bikeConnected && maxSpeedKmh != null
+      ? t("trip.cockpit.maxAria", { speed: fmt(maxSpeedKmh, 1) })
+      : null,
     modeLabel && classeLevel != null
       ? t("trip.dashboard.modeAria", { mode: modeLabel, n: classeLevel })
       : null,
@@ -142,8 +259,8 @@ function modeLine(
   return { mode, assist };
 }
 
-function Speedometer(props: LandscapeCockpitProps) {
-  const { speedKmh, isPaused, speedSource, limitKmh, assistLevel, modeFillClass } = props;
+function Speedometer(props: LandscapeCockpitProps & { className: string }) {
+  const { speedKmh, isPaused, speedSource, limitKmh, assistLevel, bikeConnected } = props;
   const t = useT();
   const d = SPEED_DIAL;
   const ticks = dialTicks(d, 1, 5, 182, 156, 168);
@@ -157,13 +274,13 @@ function Speedometer(props: LandscapeCockpitProps) {
     speedSource === "gps"
       ? `${t("trip.dashboard.speedUnit")} · ${t("trip.dashboard.speedSourceGps")}`
       : t("trip.dashboard.speedUnit");
-  const line = modeLine(t, props);
-  const modeFill = (modeFillClass && MODE_TEXT_FILL[modeFillClass]) ?? "fill-[#60A5FA]";
+  // Amber flags the GPS standing in for the bike; without the bike it is the only source.
+  const unitWarn = isPaused || (bikeConnected && speedSource === "gps");
 
   return (
     <svg
       viewBox="0 0 380 380"
-      className="aspect-square h-full max-w-[48%] shrink-0"
+      className={`aspect-square h-full shrink-0 ${props.className}`}
       role="img"
       aria-label={speedometerAria(t, speedText, props)}
       data-testid="cockpit-speedometer"
@@ -251,35 +368,104 @@ function Speedometer(props: LandscapeCockpitProps) {
         y={d.cy + 112}
         textAnchor="middle"
         className={`text-[14px] font-bold uppercase tracking-widest ${
-          isPaused || speedSource === "gps" ? "fill-warning" : "fill-text-muted"
+          unitWarn ? "fill-warning" : "fill-text-muted"
         }`}
         data-testid="cockpit-speed-unit"
       >
         {isPaused ? t("trip.dashboard.pausedUnit") : unit}
       </text>
-      {(line.mode || line.assist) && (
-        <g data-testid="cockpit-mode">
-          <rect
-            x={d.cx - 110}
-            y={d.cy + 126}
-            width={220}
-            height={32}
-            rx={16}
-            className="fill-surface-high"
-          />
-          <text
-            x={d.cx}
-            y={d.cy + 148}
-            textAnchor="middle"
-            className="fill-text text-[16px] font-black"
-          >
-            {line.mode && <tspan className={modeFill}>{line.mode}</tspan>}
-            {line.mode && line.assist && " · "}
-            {line.assist}
-          </text>
-        </g>
-      )}
+      {bikeConnected ? <BikeDialFooter {...props} /> : <TripDialFooter {...props} />}
     </svg>
+  );
+}
+
+/** With the bike: its total distance on the rolling counter, else the mode pill. */
+function BikeDialFooter(props: LandscapeCockpitProps) {
+  const t = useT();
+  const d = SPEED_DIAL;
+  if (props.odometerKm != null) {
+    return (
+      <RollingOdometer
+        km={props.odometerKm}
+        cx={d.cx}
+        y={d.cy + 118}
+        label={t("trip.cockpit.odometerAria", { km: fmt(props.odometerKm, 1) })}
+        testId="cockpit-odometer"
+      />
+    );
+  }
+  const line = modeLine(t, props);
+  if (!line.mode && !line.assist) return null;
+  const modeFill = (props.modeFillClass && MODE_TEXT_FILL[props.modeFillClass]) ?? "fill-[#60A5FA]";
+  return (
+    <g data-testid="cockpit-mode">
+      <rect
+        x={d.cx - 110}
+        y={d.cy + 126}
+        width={220}
+        height={32}
+        rx={16}
+        className="fill-surface-high"
+      />
+      <text
+        x={d.cx}
+        y={d.cy + 148}
+        textAnchor="middle"
+        className="fill-text text-[16px] font-black"
+      >
+        {line.mode && <tspan className={modeFill}>{line.mode}</tspan>}
+        {line.mode && line.assist && " · "}
+        {line.assist}
+      </text>
+    </g>
+  );
+}
+
+/**
+ * Without the bike: the ride's distance on the rolling counter, the average as
+ * a green arc along the scale and the top speed as an orange mark on it.
+ */
+function TripDialFooter({ distance, elapsed, maxSpeedKmh }: LandscapeCockpitProps) {
+  const t = useT();
+  const d = SPEED_DIAL;
+  const average = averageSpeedKmh(distance, elapsed);
+  const maxDeg = maxSpeedKmh != null ? valueAngle(d, maxSpeedKmh) : null;
+  return (
+    <>
+      {average != null && average > 0 && (
+        <path
+          d={arcPath(d, 176, d.min, Math.min(average, d.max))}
+          fill="none"
+          className="stroke-primary"
+          strokeOpacity={0.4}
+          strokeWidth={8}
+          strokeLinecap="round"
+          data-testid="cockpit-average"
+        />
+      )}
+      {maxDeg != null && (
+        <polygon
+          points={[
+            polar(d.cx, d.cy, 187, maxDeg),
+            polar(d.cx, d.cy, 170, maxDeg - 2.5),
+            polar(d.cx, d.cy, 170, maxDeg + 2.5),
+          ]
+            .map((p) => `${p.x},${p.y}`)
+            .join(" ")}
+          fill={NEEDLE}
+          data-testid="cockpit-max"
+          data-deg={Math.round(maxDeg)}
+        />
+      )}
+      <RollingOdometer
+        km={distance}
+        cx={d.cx}
+        y={d.cy + 118}
+        drums={TRIP_DRUMS}
+        label={t("trip.cockpit.tripOdometerAria", { km: fmt(distance, 1) })}
+        testId="cockpit-trip-odometer"
+      />
+    </>
   );
 }
 
@@ -396,13 +582,7 @@ function BatteryDial({ bike }: { bike: TrackingBikeReading }) {
   );
 }
 
-function TripFigures({
-  distance,
-  elapsed,
-  co2Saved,
-  formatTime,
-  odometerKm,
-}: LandscapeCockpitProps) {
+function TripFigures({ distance, elapsed, co2Saved, formatTime }: LandscapeCockpitProps) {
   const t = useT();
   const average = averageSpeedKmh(distance, elapsed);
   const figures = [
@@ -421,22 +601,10 @@ function TripFigures({
     },
     { id: "co2", value: fmt(co2Saved, 1), unit: "kg", label: t("trip.cockpit.co2") },
   ];
-  if (odometerKm != null) {
-    figures.push({
-      id: "odometer",
-      value: fmt(odometerKm, 0),
-      unit: t("trip.dashboard.km"),
-      label: t("trip.cockpit.odometer"),
-    });
-  }
   return (
     <dl className="grid shrink-0 grid-cols-2 gap-1.5" data-testid="cockpit-figures">
       {figures.map((f) => (
-        <div
-          key={f.id}
-          className={`${CARD} px-2 py-1 ${f.id === "odometer" ? "col-span-2" : ""}`}
-          data-testid={`cockpit-figure-${f.id}`}
-        >
+        <div key={f.id} className={`${CARD} px-2 py-1`} data-testid={`cockpit-figure-${f.id}`}>
           <dt className="text-[11px] font-bold text-text-muted">{f.label}</dt>
           <dd className="whitespace-nowrap text-lg font-black leading-tight tabular-nums text-text">
             {f.value}

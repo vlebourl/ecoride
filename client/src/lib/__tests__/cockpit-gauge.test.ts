@@ -5,6 +5,7 @@ import {
   assistSegments,
   averageSpeedKmh,
   dialTicks,
+  odometerDigits,
   polar,
   SPEED_DIAL,
   valueAngle,
@@ -49,5 +50,15 @@ describe("cockpit gauge geometry", () => {
   it("gives an average speed only after the first minute", () => {
     expect(averageSpeedKmh(0.2, 30)).toBeNull();
     expect(averageSpeedKmh(8.6, 1394)).toBeCloseTo(22.2, 1);
+  });
+
+  it("splits the odometer into drums, tenths last, leading zeros kept", () => {
+    expect(odometerDigits(1364.9)).toEqual([0, 1, 3, 6, 4, 9]);
+    // Float noise from the 100 m steps must not drop a tenth.
+    expect(odometerDigits(0.1 + 0.2)).toEqual([0, 0, 0, 0, 0, 3]);
+    expect(odometerDigits(100000.4)).toEqual([0, 0, 0, 0, 0, 4]);
+    expect(odometerDigits(-2)).toEqual([0, 0, 0, 0, 0, 0]);
+    // The trip counter has four drums.
+    expect(odometerDigits(8.6, 4)).toEqual([0, 0, 8, 6]);
   });
 });

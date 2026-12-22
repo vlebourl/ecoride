@@ -67,7 +67,7 @@ export const fr = {
   "trip.cockpit.duration": "Durée",
   "trip.cockpit.average": "Moyenne",
   "trip.cockpit.co2": "CO₂ évité",
-  "trip.cockpit.odometer": "Compteur",
+  "trip.cockpit.odometerAria": "Compteur kilométrique : {{km}} km",
   "trip.cockpit.assistShort": "Assist. {{n}}",
   "trip.bike.lostReconnecting": "Vélo déconnecté · reconnexion…",
   "trip.bike.lost": "Vélo déconnecté · vitesse GPS",

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { LandscapeCockpit, type LandscapeCockpitProps } from "../LandscapeCockpit";
 import { I18nProvider } from "@/i18n/provider";
 
@@ -56,9 +56,10 @@ describe("LandscapeCockpit", () => {
     expect(screen.getByTestId("cockpit-limit-zone")).toBeTruthy();
   });
 
-  it("puts the mode and the assistance level on the dial face", () => {
-    renderCockpit();
+  it("puts the mode and the assistance level on the dial face without an odometer", () => {
+    renderCockpit({ odometerKm: null });
     expect(screen.getByTestId("cockpit-mode").textContent).toBe("EPAC · Assist. 3");
+    expect(screen.queryByTestId("cockpit-odometer")).toBeNull();
     const ring = screen.getByTestId("cockpit-assist");
     expect(ring.getAttribute("data-level")).toBe("3");
     expect(ring.querySelectorAll(".stroke-primary")).toHaveLength(3);
@@ -89,11 +90,38 @@ describe("LandscapeCockpit", () => {
     expect(battery.getAttribute("data-needle-deg")).toBe("31");
   });
 
-  it("lists the odometer only when the bike sends it", () => {
-    renderCockpit();
-    expect(screen.getByTestId("cockpit-figure-odometer").textContent).toContain("1\u202f364");
-    renderCockpit({ odometerKm: null });
-    expect(screen.getAllByTestId("cockpit-figure-odometer")).toHaveLength(1);
+  // Vincent: « un odomètre "analogique" qui simule les chiffres qui tournent ».
+  it("shows the bike's total distance on rolling drums in place of the mode", () => {
+    renderCockpit({ odometerKm: 1364.9 });
+    const odo = screen.getByTestId("cockpit-odometer");
+    expect(odo.getAttribute("data-digits")).toBe("013649");
+    expect(odo.getAttribute("aria-label")).toBe("Compteur kilométrique : 1\u202f364,9 km");
+    expect(screen.queryByTestId("cockpit-mode")).toBeNull();
+    expect(screen.queryByTestId("cockpit-figure-odometer")).toBeNull();
+  });
+
+  it("rolls a drum past 9 on to 0, then settles on the first 0 of the strip", () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = renderCockpit({ odometerKm: 1364.9 });
+      const strip = (i: number) =>
+        screen.getByTestId("cockpit-odometer").querySelectorAll<SVGGElement>("g[style]")[i].style
+          .transform;
+      expect(strip(5)).toBe("translateY(-270px)");
+      rerender(
+        <I18nProvider>
+          <LandscapeCockpit {...base} odometerKm={1365} />
+        </I18nProvider>,
+      );
+      // Tenths 9 → trailing 0 (index 10), units 4 → 5 straight down.
+      expect(strip(5)).toBe("translateY(-300px)");
+      expect(strip(4)).toBe("translateY(-150px)");
+      act(() => vi.advanceTimersByTime(500));
+      expect(strip(5)).toBe("translateY(0px)");
+      expect(screen.getByTestId("cockpit-odometer").getAttribute("data-digits")).toBe("013650");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // Vincent: the headlight is set once, the flash and the mode switch are hit

@@ -67,7 +67,7 @@ export const en: Record<TranslationKey, string> = {
   "trip.cockpit.duration": "Time",
   "trip.cockpit.average": "Average",
   "trip.cockpit.co2": "CO₂ saved",
-  "trip.cockpit.odometer": "Odometer",
+  "trip.cockpit.odometerAria": "Odometer: {{km}} km",
   "trip.cockpit.assistShort": "Assist {{n}}",
   "trip.bike.lostReconnecting": "Bike disconnected · reconnecting…",
   "trip.bike.lost": "Bike disconnected · GPS speed",

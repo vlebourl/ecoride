@@ -127,7 +127,7 @@ export function TripMapCanvas({
               <svg width="24" height="24" viewBox="0 0 24 24">
                 <path
                   d="M12 2 L18 20 L12 16 L6 20 Z"
-                  fill="#2ecc71"
+                  fill="var(--color-primary)"
                   stroke="#fff"
                   strokeWidth="1.5"
                 />
@@ -139,7 +139,7 @@ export function TripMapCanvas({
                 width: 16,
                 height: 16,
                 borderRadius: "50%",
-                background: "#2ecc71",
+                background: "var(--color-primary)",
                 border: "2px solid #ffffff",
               }}
             />

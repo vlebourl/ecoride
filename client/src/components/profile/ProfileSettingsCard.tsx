@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Bell, BellOff, Bike, Car, ChevronDown, ChevronRight, Loader2, User } from "lucide-react";
 import { MapCacheRow } from "@/components/MapCacheRow";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { BikeStartSyncRow } from "@/components/profile/BikeStartSyncRow";
 import type { Super73Mode } from "@/lib/super73-ble";
 import { useT } from "@/i18n/provider";
@@ -154,6 +155,8 @@ export function ProfileSettingsCard({
         <MapCacheRow />
         <Divider />
         <LanguageSwitcher />
+        <Divider />
+        <ThemeSwitcher />
       </div>
     </section>
   );

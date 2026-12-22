@@ -48,6 +48,32 @@
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 }
 
+/* Violet theme, chosen in the settings (lib/theme.ts). Same roles as the
+   green palette above; contrast checked to the same bar: text-muted 4.5:1 on
+   every surface, text-dim up to surface-high, the dark text on bg-primary
+   5.3:1, primary-light on every surface. Semantic colours stay. */
+:root[data-theme="violet"] {
+  --color-primary: #a375ff;
+  --color-primary-light: #c7aaff;
+  --color-primary-dark: #8152e0;
+  --color-primary-container: #a375ff;
+
+  --color-bg: #1c1a26;
+  --color-surface: #221f2e;
+  --color-surface-container: #282437;
+  --color-surface-low: #2b2739;
+  --color-surface-high: #343046;
+  --color-surface-elevated: #2e2a3d;
+  --color-surface-highest: #413c55;
+
+  --color-text-muted: #b6aecb;
+  --color-text-dim: #a8a0bd;
+  --color-on-surface-variant: #b0a9c4;
+
+  --color-border: #2e2a3d;
+  --color-outline-variant: #463d5a;
+}
+
 html,
 body {
   height: 100%;

@@ -10,7 +10,11 @@ import { App } from "./App";
 import { bindUnhandledRejectionListener, initSentry } from "@/lib/sentry";
 import { hasBlockingTripDataForUpdate, runWhenNoBlockingTripData } from "@/lib/update-guard";
 import { MAP_TILE_CACHE_NAME } from "@/lib/tile-cache";
+import { applyTheme, getTheme } from "@/lib/theme";
 import "./app.css";
+
+// Before the first render, so the app never flashes the other palette.
+applyTheme(getTheme());
 
 // Sentry — client-side error tracking is loaded lazily when a DSN is configured.
 

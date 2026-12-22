@@ -58,5 +58,7 @@ describe("cockpit gauge geometry", () => {
     expect(odometerDigits(0.1 + 0.2)).toEqual([0, 0, 0, 0, 0, 3]);
     expect(odometerDigits(100000.4)).toEqual([0, 0, 0, 0, 0, 4]);
     expect(odometerDigits(-2)).toEqual([0, 0, 0, 0, 0, 0]);
+    // The trip counter has four drums.
+    expect(odometerDigits(8.6, 4)).toEqual([0, 0, 8, 6]);
   });
 });

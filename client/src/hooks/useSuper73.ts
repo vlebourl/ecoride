@@ -24,6 +24,7 @@ import {
   type Super73Mode,
 } from "@/lib/super73-ble";
 import { bleLog, describeError } from "@/lib/ble-log";
+import { trackAssistChange, type AssistStep } from "@/lib/assist-sequence";
 import { nextCycleSelection } from "@/lib/super73-mode-cycle";
 
 // When the rider sets assist level to ASSIST_EPAC_TRIGGER from the bike's
@@ -131,6 +132,12 @@ export interface Super73TrackingInput {
 // of its write, so BLE latency eats into the wait instead of slowing the blink.
 const FLASH_TOGGLES = 6;
 const FLASH_HALF_PERIOD_MS = 180;
+// The long flash fired by the assist-button sequence (lib/assist-sequence.ts):
+// « 2s d'appel de phare », 5 blinks over 2 s.
+const LONG_FLASH_TOGGLES = 10;
+const LONG_FLASH_HALF_PERIOD_MS = 200;
+
+export type FlashKind = "tap" | "long";
 
 const DEFAULT_PREFERENCES: Super73Preferences = {
   autoModeEnabled: false,
@@ -227,8 +234,12 @@ export interface UseSuper73Result {
   setMode: (mode: Super73Mode) => Promise<void>;
   setAssist: (level: number) => Promise<void>;
   setLight: (on: boolean) => Promise<void>;
-  /** Headlight flash ("appel de phares", #401): toggles the light quickly, then restores it. */
-  flashLight: () => Promise<void>;
+  /**
+   * Headlight flash ("appel de phares", #401): toggles the light quickly, then
+   * restores it. "tap" (the button) lasts about 1 s, "long" (the assist-button
+   * sequence) 2 s.
+   */
+  flashLight: (kind?: FlashKind) => Promise<void>;
   toggleMode: () => Promise<void>;
   /** Pins the trip selection to eco (auto-mode stops overriding it) and writes eco (#422). */
   selectEco: () => Promise<void>;
@@ -307,7 +318,24 @@ function useSuper73Controller(
   // filtered out in startStateNotifications. Safe to update app state here.
   // When ecoride-ble-debug=1: also fires an immediate poll for side-by-side comparison.
   const notifierHandlerBodyRef = useRef<((state: Super73State) => void) | null>(null);
+  // Assist-button sequence → long flash (lib/assist-sequence.ts). Fed by every
+  // state the bike reports, its own button presses included.
+  const lastReportedAssistRef = useRef<number | null>(null);
+  const assistStepsRef = useRef<AssistStep[]>([]);
+  const flashLightRef = useRef<((kind?: FlashKind) => Promise<void>) | null>(null);
   const notifierHandlerBody = useCallback((state: Super73State) => {
+    const sequence = trackAssistChange(
+      assistStepsRef.current,
+      lastReportedAssistRef.current,
+      state.assist,
+      Date.now(),
+    );
+    assistStepsRef.current = sequence.steps;
+    lastReportedAssistRef.current = state.assist;
+    if (sequence.triggered) {
+      bleLog("assist_sequence", "long flash");
+      void flashLightRef.current?.("long");
+    }
     // Same reference when nothing changed: the 3 s state poll must not re-render
     // every consumer (and re-run bikeState-keyed effects) for nothing.
     setBikeState((prev) =>
@@ -734,44 +762,53 @@ function useSuper73Controller(
 
   const setLight = useCallback((on: boolean) => updateState({ light: on }), [updateState]);
 
-  const flashLight = useCallback(() => {
-    if (!serverRef.current?.connected || !bikeState) return Promise.resolve();
-    const session = bleSessionRef.current;
-    const isCurrent = () => session === bleSessionRef.current;
-    // Queued like updateState so a concurrent write cannot interleave with the
-    // flash. One read, then raw writes without read-back: the full
-    // read-modify-write-confirm cycle per toggle is too slow for 2-3 flashes/s.
-    const run = updateQueueRef.current.then(async () => {
-      const server = serverRef.current;
-      if (!server?.connected || !isCurrent()) return;
-      try {
-        const base = await readState(server);
-        for (let i = 0; i < FLASH_TOGGLES; i++) {
+  const flashLight = useCallback(
+    (kind: FlashKind = "tap") => {
+      if (!serverRef.current?.connected || !bikeState) return Promise.resolve();
+      const toggles = kind === "long" ? LONG_FLASH_TOGGLES : FLASH_TOGGLES;
+      const halfPeriod = kind === "long" ? LONG_FLASH_HALF_PERIOD_MS : FLASH_HALF_PERIOD_MS;
+      const session = bleSessionRef.current;
+      const isCurrent = () => session === bleSessionRef.current;
+      // Queued like updateState so a concurrent write cannot interleave with the
+      // flash. One read, then raw writes without read-back: the full
+      // read-modify-write-confirm cycle per toggle is too slow for 2-3 flashes/s.
+      const run = updateQueueRef.current.then(async () => {
+        const server = serverRef.current;
+        if (!server?.connected || !isCurrent()) return;
+        try {
+          const base = await readState(server);
+          for (let i = 0; i < toggles; i++) {
+            if (!isCurrent()) return;
+            const started = Date.now();
+            // Odd toggles invert the light, even ones restore it, so the flash
+            // always ends on the state the rider had.
+            await writeState(
+              server,
+              { ...base, light: i % 2 === 0 ? !base.light : base.light },
+              isCurrent,
+            );
+            const wait = halfPeriod - (Date.now() - started);
+            if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+          }
+          const confirmed = await readBackState(server, base);
           if (!isCurrent()) return;
-          const started = Date.now();
-          // Odd toggles invert the light, even ones restore it, so the flash
-          // always ends on the state the rider had.
-          await writeState(
-            server,
-            { ...base, light: i % 2 === 0 ? !base.light : base.light },
-            isCurrent,
-          );
-          const wait = FLASH_HALF_PERIOD_MS - (Date.now() - started);
-          if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+          setBikeState(confirmed);
+          cacheState(confirmed);
+        } catch (e) {
+          bleLog("write_error", `flash: ${describeError(e)}`);
+          setError(e instanceof Error ? e.message : "Erreur d'écriture BLE");
+          setStatus("error");
         }
-        const confirmed = await readBackState(server, base);
-        if (!isCurrent()) return;
-        setBikeState(confirmed);
-        cacheState(confirmed);
-      } catch (e) {
-        bleLog("write_error", `flash: ${describeError(e)}`);
-        setError(e instanceof Error ? e.message : "Erreur d'écriture BLE");
-        setStatus("error");
-      }
-    });
-    updateQueueRef.current = run;
-    return run;
-  }, [bikeState]);
+      });
+      updateQueueRef.current = run;
+      return run;
+    },
+    [bikeState],
+  );
+
+  useEffect(() => {
+    flashLightRef.current = flashLight;
+  }, [flashLight]);
 
   const tripModeSelection = deriveTripModeSelection(
     bikeState,

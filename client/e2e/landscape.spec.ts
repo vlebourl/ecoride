@@ -96,8 +96,12 @@ test.describe("phone held sideways", () => {
     expect(dial.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width);
     expect(dial.height).toBeGreaterThan(PIXEL_9_LANDSCAPE.height * 0.85);
     expect(interrupt.x).toBeGreaterThanOrEqual(dial.x + dial.width);
-    // Hit with gloves: a big target, fully on screen.
-    expect(interrupt.height).toBeGreaterThan(100);
+    // Vincent: smaller than the first version, still a glove-size target.
+    expect(interrupt.height).toBeGreaterThanOrEqual(88);
+    expect(interrupt.height).toBeLessThan(120);
+    // The figures take the room it gave up.
+    const figure = (await page.getByTestId("cockpit-figure-time").boundingBox())!;
+    expect(figure.height).toBeGreaterThan(55);
     expect(interrupt.y + interrupt.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

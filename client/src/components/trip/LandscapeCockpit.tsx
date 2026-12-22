@@ -96,11 +96,11 @@ function CockpitHeader({ gpsAccuracy }: { gpsAccuracy: number | null }) {
 function InterruptButton({
   isPaused,
   onInterrupt,
-  big = false,
+  className = "min-h-0 flex-1",
 }: {
   isPaused: boolean;
   onInterrupt: () => void;
-  big?: boolean;
+  className?: string;
 }) {
   const t = useT();
   return (
@@ -110,11 +110,11 @@ function InterruptButton({
       aria-label={
         isPaused ? t("trip.controls.openInterruptMenuAria") : t("trip.controls.interruptAria")
       }
-      className={`flex min-h-0 flex-1 items-center justify-center gap-2 rounded-2xl active:scale-95 ${
-        big ? "flex-col" : ""
-      } ${isPaused ? "bg-warning/20 text-warning" : "bg-danger-fill text-text"}`}
+      className={`flex items-center justify-center gap-2 rounded-2xl active:scale-95 ${className} ${
+        isPaused ? "bg-warning/20 text-warning" : "bg-danger-fill text-text"
+      }`}
     >
-      <Pause size={big ? 36 : 26} fill="currentColor" aria-hidden />
+      <Pause size={26} fill="currentColor" aria-hidden />
       <span aria-hidden className="whitespace-nowrap text-xs font-black uppercase tracking-wider">
         {isPaused ? t("trip.controls.interrupted") : t("trip.controls.interrupt")}
       </span>
@@ -184,30 +184,37 @@ function MinimalCockpit(props: LandscapeCockpitProps) {
       <Speedometer {...props} className="max-w-[72%]" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-testid="cockpit-controls">
         <CockpitHeader gpsAccuracy={props.gpsAccuracy} />
-        <dl className="flex shrink-0 flex-col gap-1.5" data-testid="cockpit-figures">
+        {/* Vincent: « réduire un peu la taille de interrompre et agrandir le
+            reste » — the figures share the height, the button keeps a fixed,
+            still glove-size, 6rem. */}
+        <dl className="flex min-h-0 flex-1 flex-col gap-1.5" data-testid="cockpit-figures">
           {figures.map((f) => (
             <div
               key={f.id}
-              className={`${CARD} px-2 py-0.5`}
+              className={`${CARD} flex min-h-0 flex-1 flex-col justify-center px-2.5`}
               data-testid={`cockpit-figure-${f.id}`}
             >
               <dt
-                className={`text-[11px] font-bold ${f.id === "co2" ? "text-primary-light" : "text-text-muted"}`}
+                className={`text-xs font-bold ${f.id === "co2" ? "text-primary-light" : "text-text-muted"}`}
               >
                 {f.label}
               </dt>
               <dd
-                className={`whitespace-nowrap text-lg font-black leading-tight tabular-nums ${
+                className={`whitespace-nowrap text-[26px] font-black leading-none tabular-nums ${
                   f.id === "co2" ? "text-primary-light" : "text-text"
                 }`}
               >
                 {f.value}
-                {f.unit && <span className="text-xs font-bold text-text-muted"> {f.unit}</span>}
+                {f.unit && <span className="text-sm font-bold text-text-muted"> {f.unit}</span>}
               </dd>
             </div>
           ))}
         </dl>
-        <InterruptButton isPaused={props.isPaused} onInterrupt={props.onInterrupt} big />
+        <InterruptButton
+          isPaused={props.isPaused}
+          onInterrupt={props.onInterrupt}
+          className="h-24 flex-none"
+        />
       </div>
     </section>
   );

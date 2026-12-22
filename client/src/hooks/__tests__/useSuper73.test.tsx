@@ -1387,6 +1387,76 @@ describe("useSuper73 provider — headlight flash (issue #401)", () => {
   });
 });
 
+describe("useSuper73 provider — assist sequence flash", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", makeLocalStorageStub());
+    reconnectPairedDeviceMock.mockResolvedValue(null);
+    scanAndConnectMock.mockResolvedValue(buildDevice());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    readStateMock.mockReset();
+    writeStateMock.mockReset();
+    startStateNotificationsMock.mockReset().mockResolvedValue(null);
+  });
+
+  // Vincent: « si on fait une séquence sur le niveau d'assistance, genre - + - +
+  // ça fait 2s d'appel de phare ».
+  it("flashes the light for 2 s after − + − + on the bike's assist buttons", async () => {
+    let notify: ((state: Super73State) => void) | undefined;
+    startStateNotificationsMock.mockImplementation((_server: unknown, onState: unknown) => {
+      notify = onState as (state: Super73State) => void;
+      return Promise.resolve(() => {});
+    });
+    let bikeSim: Super73State = { ...baseState, mode: "eco", assist: 2, light: true };
+    readStateMock.mockImplementation(() => Promise.resolve(bikeSim));
+    const writeTimes: number[] = [];
+    writeStateMock.mockImplementation((_server: unknown, next: Super73State) => {
+      bikeSim = next;
+      writeTimes.push(Date.now());
+      return Promise.resolve(undefined);
+    });
+
+    render(
+      <Super73Provider enabled>
+        <Consumer label="trip" />
+      </Super73Provider>,
+    );
+    fireEvent.click(screen.getByText("trip connect"));
+    await waitFor(() => expect(screen.getByText("trip:connected")).toBeTruthy());
+    await waitFor(() => expect(notify).toBeDefined());
+    // Let the connect writes settle, then start from the bike at assist 2.
+    await waitFor(() => expect(screen.getByText("trip-light:on")).toBeTruthy());
+    bikeSim = { ...bikeSim, assist: 2 };
+    act(() => notify!({ ...bikeSim }));
+    writeStateMock.mockClear();
+    writeTimes.length = 0;
+
+    // The rider presses −, +, − on the bike: nothing yet.
+    for (const assist of [1, 2, 1]) act(() => notify!({ ...bikeSim, assist }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(writeStateMock).not.toHaveBeenCalled();
+
+    // The fourth press completes the sequence.
+    bikeSim = { ...bikeSim, assist: 2 };
+    act(() => notify!({ ...bikeSim }));
+
+    await waitFor(() => expect(writeStateMock).toHaveBeenCalledTimes(10), { timeout: 4000 });
+    const lights = writeStateMock.mock.calls.map((c) => (c[1] as Super73State).light);
+    expect(lights).toEqual([false, true, false, true, false, true, false, true, false, true]);
+    // Every frame keeps the level the rider ended on.
+    expect(writeStateMock.mock.calls.every((c) => (c[1] as Super73State).assist === 2)).toBe(true);
+    // About 2 s from the first toggle to the end of the last half-period.
+    const span = writeTimes[9]! - writeTimes[0]! + 200;
+    expect(span).toBeGreaterThanOrEqual(1_800);
+    expect(span).toBeLessThan(2_500);
+    expect(bikeSim.light).toBe(true);
+    await waitFor(() => expect(readStateMock.mock.calls.length).toBeGreaterThanOrEqual(2));
+  }, 10_000);
+});
+
 describe("useSuper73 provider — setLight commits the bike's reported state (issue #347)", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", makeLocalStorageStub());

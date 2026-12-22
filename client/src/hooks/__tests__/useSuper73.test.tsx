@@ -1432,6 +1432,7 @@ describe("useSuper73 provider — assist sequence flash", () => {
     bikeSim = { ...bikeSim, assist: 2 };
     act(() => notify!({ ...bikeSim }));
     writeStateMock.mockClear();
+    readStateMock.mockClear();
     writeTimes.length = 0;
 
     // The rider presses −, +, − on the bike: nothing yet.
@@ -1453,7 +1454,13 @@ describe("useSuper73 provider — assist sequence flash", () => {
     expect(span).toBeGreaterThanOrEqual(1_800);
     expect(span).toBeLessThan(2_500);
     expect(bikeSim.light).toBe(true);
-    await waitFor(() => expect(readStateMock.mock.calls.length).toBeGreaterThanOrEqual(2));
+    // Wait for the flash's closing read-back, after its last write: returning
+    // earlier leaves it to land in the next test's mocks (seen on CI).
+    const lastWrite = writeStateMock.mock.invocationCallOrder[9]!;
+    await waitFor(() =>
+      expect(readStateMock.mock.invocationCallOrder.some((o) => o > lastWrite)).toBe(true),
+    );
+    await new Promise((r) => setTimeout(r, 20));
   }, 10_000);
 });
 

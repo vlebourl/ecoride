@@ -52,8 +52,9 @@ function CustomTooltip({ active, payload, formatScore }: CustomTooltipProps) {
   );
 }
 
-const TICK_FILL = "#9aaab6"; // --color-text-muted (recharts takes a literal colour)
-const LINE = "#54e98a"; // --color-primary-light
+const TICK_FILL = "var(--color-text-muted)";
+// Theme variables: the SVG attributes recharts writes take var().
+const LINE = "var(--color-primary-light)";
 
 export function CommunityChart({ period, category, unit, categoryLabel, formatScore }: Props) {
   const t = useT();
@@ -125,7 +126,7 @@ export function CommunityChart({ period, category, unit, categoryLabel, formatSc
             strokeWidth={2}
             fill="url(#communityChartGradient)"
             dot={false}
-            activeDot={{ r: 4, fill: LINE, stroke: "#1e272e", strokeWidth: 2 }}
+            activeDot={{ r: 4, fill: LINE, stroke: "var(--color-bg)", strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>

@@ -31,6 +31,9 @@ export const fr = {
   "settings.language.label": "Choisir la langue",
   "settings.language.fr": "Français",
   "settings.language.en": "English",
+  "settings.theme.row": "Thème",
+  "settings.theme.green": "Vert",
+  "settings.theme.violet": "Violet",
   "confirmSheet.cancel": "Annuler",
 
   "trip.header.title": "Trajet",

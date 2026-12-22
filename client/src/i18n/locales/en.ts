@@ -32,6 +32,9 @@ export const en: Record<TranslationKey, string> = {
   "settings.language.label": "Choose language",
   "settings.language.fr": "Français",
   "settings.language.en": "English",
+  "settings.theme.row": "Theme",
+  "settings.theme.green": "Green",
+  "settings.theme.violet": "Violet",
   "confirmSheet.cancel": "Cancel",
 
   "trip.header.title": "Trip",

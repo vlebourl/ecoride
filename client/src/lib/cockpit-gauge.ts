@@ -127,3 +127,19 @@ export function assistSegments(cx: number, cy: number, r: number, level: number)
     return { d: `M${s.x} ${s.y}A${r} ${r} 0 0 1 ${e.x} ${e.y}`, lit: i < level };
   });
 }
+
+/** Drums of the rolling odometer: five for the kilometres, one for the 100 m. */
+export const ODOMETER_DRUMS = 6;
+
+/**
+ * The digit on each odometer drum, most significant first, last drum the
+ * tenths. Leading zeros stay, like a mechanical counter, and past 99 999.9 km
+ * the counter wraps the way one would.
+ */
+export function odometerDigits(km: number): number[] {
+  const tenths = Math.max(0, Math.round(km * 10)) % 10 ** ODOMETER_DRUMS;
+  return Array.from(
+    { length: ODOMETER_DRUMS },
+    (_, i) => Math.floor(tenths / 10 ** (ODOMETER_DRUMS - 1 - i)) % 10,
+  );
+}

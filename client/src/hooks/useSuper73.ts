@@ -24,7 +24,6 @@ import {
   type Super73Mode,
 } from "@/lib/super73-ble";
 import { bleLog, describeError } from "@/lib/ble-log";
-import { isOdometerDistanceEnabled } from "@/lib/trip-odometer";
 import { nextCycleSelection } from "@/lib/super73-mode-cycle";
 
 // When the rider sets assist level to ASSIST_EPAC_TRIGGER from the bike's
@@ -476,10 +475,7 @@ function useSuper73Controller(
             setBatteryPercent(ride.batteryPercent);
             setRangeKm(ride.rangeKm);
           },
-          // Ignored unless the rider turned the odometer distance on.
-          (km) => {
-            if (isOdometerDistanceEnabled()) setOdometerKm(km);
-          },
+          setOdometerKm,
         );
         if (session !== bleSessionRef.current) {
           // Tear down the subscription we just made rather than storing it: the
@@ -965,8 +961,10 @@ function useSuper73Controller(
     };
   }, [status, stableNotifierHandler]);
 
-  // Odometer poll, same shape as the speed poll above. Only while the rider has
-  // the odometer distance switched on: off, nothing extra goes over the link.
+  // Odometer poll, same shape as the speed poll above. Always on while
+  // connected: the landscape cockpit shows the total on its rolling counter
+  // (Vincent, 22 December 2026: « Toujours lire »). Whether it corrects the
+  // trip distance stays behind the odometer-distance switch (lib/trip-odometer.ts).
   useEffect(() => {
     if (status !== "connected") return;
     const server = serverRef.current;
@@ -975,7 +973,7 @@ function useSuper73Controller(
     let inFlight = false;
     let logged = false;
     const poll = async () => {
-      if (inFlight || !isOdometerDistanceEnabled()) return;
+      if (inFlight) return;
       inFlight = true;
       try {
         const km = await readOdometer(server);

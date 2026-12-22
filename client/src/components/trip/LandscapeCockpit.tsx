@@ -1,5 +1,6 @@
 import { Pause } from "lucide-react";
 import { HeadlightIndicator } from "./HeadlightIndicator";
+import { RollingOdometer } from "./RollingOdometer";
 import { Super73ModeButton } from "@/components/Super73ModeButton";
 import { useT } from "@/i18n/provider";
 import { fmt } from "@/lib/format-number";
@@ -22,8 +23,9 @@ import type { TrackingBikeReading } from "@/hooks/useRideBikeReading";
  * « compteur au centre »).
  *
  * - Centre: one big needle speedometer. The assistance level is the ring of
- *   four segments inside it and the mode sits on its face, so the three things
- *   read mid-ride share one glance.
+ *   four segments inside it. Under the speed, the bike's total distance on a
+ *   rolling odometer (Vincent's ask); without an odometer reading the mode
+ *   takes that place. The mode also shows on the mode button.
  * - Left: the battery dial (needle, range, estimated charge) and the trip figures.
  * - Right: the ride controls. The headlight is set once per ride, so it is a
  *   small button; the flash and the mode switch are hit blind with winter
@@ -257,27 +259,31 @@ function Speedometer(props: LandscapeCockpitProps) {
       >
         {isPaused ? t("trip.dashboard.pausedUnit") : unit}
       </text>
-      {(line.mode || line.assist) && (
-        <g data-testid="cockpit-mode">
-          <rect
-            x={d.cx - 110}
-            y={d.cy + 126}
-            width={220}
-            height={32}
-            rx={16}
-            className="fill-surface-high"
-          />
-          <text
-            x={d.cx}
-            y={d.cy + 148}
-            textAnchor="middle"
-            className="fill-text text-[16px] font-black"
-          >
-            {line.mode && <tspan className={modeFill}>{line.mode}</tspan>}
-            {line.mode && line.assist && " · "}
-            {line.assist}
-          </text>
-        </g>
+      {props.odometerKm != null ? (
+        <RollingOdometer km={props.odometerKm} cx={d.cx} y={d.cy + 118} />
+      ) : (
+        (line.mode || line.assist) && (
+          <g data-testid="cockpit-mode">
+            <rect
+              x={d.cx - 110}
+              y={d.cy + 126}
+              width={220}
+              height={32}
+              rx={16}
+              className="fill-surface-high"
+            />
+            <text
+              x={d.cx}
+              y={d.cy + 148}
+              textAnchor="middle"
+              className="fill-text text-[16px] font-black"
+            >
+              {line.mode && <tspan className={modeFill}>{line.mode}</tspan>}
+              {line.mode && line.assist && " · "}
+              {line.assist}
+            </text>
+          </g>
+        )
       )}
     </svg>
   );
@@ -396,13 +402,7 @@ function BatteryDial({ bike }: { bike: TrackingBikeReading }) {
   );
 }
 
-function TripFigures({
-  distance,
-  elapsed,
-  co2Saved,
-  formatTime,
-  odometerKm,
-}: LandscapeCockpitProps) {
+function TripFigures({ distance, elapsed, co2Saved, formatTime }: LandscapeCockpitProps) {
   const t = useT();
   const average = averageSpeedKmh(distance, elapsed);
   const figures = [
@@ -421,22 +421,10 @@ function TripFigures({
     },
     { id: "co2", value: fmt(co2Saved, 1), unit: "kg", label: t("trip.cockpit.co2") },
   ];
-  if (odometerKm != null) {
-    figures.push({
-      id: "odometer",
-      value: fmt(odometerKm, 0),
-      unit: t("trip.dashboard.km"),
-      label: t("trip.cockpit.odometer"),
-    });
-  }
   return (
     <dl className="grid shrink-0 grid-cols-2 gap-1.5" data-testid="cockpit-figures">
       {figures.map((f) => (
-        <div
-          key={f.id}
-          className={`${CARD} px-2 py-1 ${f.id === "odometer" ? "col-span-2" : ""}`}
-          data-testid={`cockpit-figure-${f.id}`}
-        >
+        <div key={f.id} className={`${CARD} px-2 py-1`} data-testid={`cockpit-figure-${f.id}`}>
           <dt className="text-[11px] font-bold text-text-muted">{f.label}</dt>
           <dd className="whitespace-nowrap text-lg font-black leading-tight tabular-nums text-text">
             {f.value}

@@ -136,10 +136,10 @@ export const ODOMETER_DRUMS = 6;
  * tenths. Leading zeros stay, like a mechanical counter, and past 99 999.9 km
  * the counter wraps the way one would.
  */
-export function odometerDigits(km: number): number[] {
-  const tenths = Math.max(0, Math.round(km * 10)) % 10 ** ODOMETER_DRUMS;
-  return Array.from(
-    { length: ODOMETER_DRUMS },
-    (_, i) => Math.floor(tenths / 10 ** (ODOMETER_DRUMS - 1 - i)) % 10,
-  );
+export function odometerDigits(km: number, drums = ODOMETER_DRUMS): number[] {
+  const tenths = Math.max(0, Math.round(km * 10)) % 10 ** drums;
+  return Array.from({ length: drums }, (_, i) => Math.floor(tenths / 10 ** (drums - 1 - i)) % 10);
 }
+
+/** Drums of the trip counter on the cockpit without the bike: up to 999.9 km. */
+export const TRIP_DRUMS = 4;

@@ -74,21 +74,35 @@ test.describe("phone held sideways", () => {
     expect(overflow).toBe(0);
   });
 
-  test("tracking: dashboard and controls sit beside a full-height map", async ({ page }) => {
+  // Vincent's pick « B · carte en colonne »: without the bike, the map keeps a
+  // full-height column and the same speedometer sits beside it.
+  test("tracking without the bike: map column, speedometer and figures beside it", async ({
+    page,
+  }) => {
     await page.goto("/trip", { waitUntil: "load" });
     await page.getByRole("button", { name: /démarrer/i }).click();
 
-    const map = page.getByTestId("tracking-map");
-    await expect(map).toBeVisible({ timeout: 5000 });
-    const mapBox = (await map.boundingBox())!;
-    const heroBox = (await page.getByTestId("tracking-hero").boundingBox())!;
-    const interrupt = (await page.getByRole("button", { name: /interrompre/i }).boundingBox())!;
+    const cockpit = page.getByTestId("landscape-cockpit");
+    await expect(cockpit).toBeVisible({ timeout: 5000 });
+    await expect(cockpit).toHaveAttribute("data-variant", "minimal");
+    await expect(page.getByTestId("tracking-hero")).toBeHidden();
 
-    expect(mapBox.height).toBeGreaterThan(PIXEL_9_LANDSCAPE.height * 0.7);
-    expect(heroBox.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width);
-    expect(interrupt.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width);
-    expect(interrupt.y).toBeGreaterThan(heroBox.y);
+    const mapBox = (await page.getByTestId("tracking-map").boundingBox())!;
+    const dial = (await page.getByTestId("cockpit-speedometer").boundingBox())!;
+    const interrupt = (await cockpit.getByRole("button", { name: /interrompre/i }).boundingBox())!;
+
+    expect(mapBox.height).toBeGreaterThan(PIXEL_9_LANDSCAPE.height * 0.85);
+    expect(mapBox.width).toBeGreaterThan(180);
+    expect(dial.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width);
+    expect(dial.height).toBeGreaterThan(PIXEL_9_LANDSCAPE.height * 0.85);
+    expect(interrupt.x).toBeGreaterThanOrEqual(dial.x + dial.width);
+    // Hit with gloves: a big target, fully on screen.
+    expect(interrupt.height).toBeGreaterThan(100);
     expect(interrupt.y + interrupt.height).toBeLessThanOrEqual(PIXEL_9_LANDSCAPE.height);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
   });
 });
 

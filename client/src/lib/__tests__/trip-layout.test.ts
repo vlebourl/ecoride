@@ -29,14 +29,31 @@ describe("tripLayout", () => {
   });
 
   // Riding sideways with the bike connected: the cockpit replaces the map.
-  it("shows the cockpit only sideways, riding, with the bike connected", () => {
+  it("shows the bike cockpit sideways, riding, with the bike connected", () => {
     const cockpit = tripLayout("tracking", true, true, true, true);
     expect(cockpit.cockpit).toBe(true);
     expect(cockpit.cockpitHideClass).toBe(" land:hidden");
     expect(cockpit.topPanelClass).toContain("land:hidden");
+    expect(cockpit.trackingMapClass).toContain("land:hidden");
+    expect(cockpit.cockpitClass).toContain("col-span-3");
     expect(tripLayout("tracking", true, true, true, false).cockpit).toBe(false);
-    expect(tripLayout("tracking", true, true, false, true).cockpit).toBe(false);
     expect(tripLayout("idle", false, true, true, true).cockpit).toBe(false);
-    expect(tripLayout("tracking", true, true, false, true).topPanelClass).toContain("land:flex");
+  });
+
+  // Vincent: « un mode horizontal avec les mêmes compteurs en mode "minimal"
+  // pour un vélo non connecté », the map kept in a column (« B · carte en colonne »).
+  it("without the bike, keeps the map in a column beside the cockpit", () => {
+    const minimal = tripLayout("tracking", true, false, false, true);
+    expect(minimal.cockpit).toBe(true);
+    expect(minimal.topPanelClass).toContain("land:hidden");
+    expect(minimal.trackingMapClass).not.toContain("land:hidden");
+    expect(minimal.trackingMapClass).toContain("land:col-start-1");
+    expect(minimal.cockpitClass).toContain("col-start-2");
+    expect(minimal.gridClass).toContain("100dvh");
+    // Portrait keeps the dashboard and the map as they were.
+    const portrait = tripLayout("tracking", true, false, false, false);
+    expect(portrait.cockpit).toBe(false);
+    expect(portrait.topPanelClass).toContain("land:flex");
+    expect(portrait.gridClass).toContain("minmax(19rem,46%)");
   });
 });

@@ -30,6 +30,8 @@ const base: LandscapeCockpitProps = {
   bike: { batteryPercent: 63, rangeKm: 38, rangeLearned: false, stale: false },
   odometerKm: 1364,
   gpsAccuracy: 4,
+  bikeConnected: true,
+  maxSpeedKmh: null,
   onInterrupt: vi.fn(),
 };
 
@@ -137,5 +139,75 @@ describe("LandscapeCockpit", () => {
     renderCockpit({ onInterrupt });
     fireEvent.click(screen.getByRole("button", { name: "Interrompre le trajet" }));
     expect(onInterrupt).toHaveBeenCalledOnce();
+  });
+
+  // Vincent: « un mode horizontal avec les mêmes compteurs en mode "minimal"
+  // pour un vélo non connecté », version « B · carte en colonne ».
+  describe("without the bike", () => {
+    const noBike: Partial<LandscapeCockpitProps> = {
+      bikeConnected: false,
+      speedSource: "gps",
+      assistLevel: null,
+      classeLevel: null,
+      modeLabel: null,
+      modeFillClass: null,
+      limitKmh: null,
+      bike: null,
+      odometerKm: null,
+      maxSpeedKmh: 31.8,
+    };
+
+    it("rolls the ride's distance on the dial, with no bike control", () => {
+      renderCockpit(noBike);
+      expect(screen.getByTestId("landscape-cockpit").getAttribute("data-variant")).toBe("minimal");
+      const trip = screen.getByTestId("cockpit-trip-odometer");
+      expect(trip.getAttribute("data-digits")).toBe("0086");
+      expect(trip.getAttribute("aria-label")).toBe("Trajet : 8,6 km");
+      expect(screen.queryByTestId("cockpit-odometer")).toBeNull();
+      expect(screen.queryByTestId("cockpit-mode")).toBeNull();
+      expect(screen.queryByTestId("cockpit-assist")).toBeNull();
+      expect(screen.queryByTestId("headlight-stub")).toBeNull();
+      expect(screen.queryByTestId("mode-button-stub")).toBeNull();
+      expect(screen.queryByTestId("cockpit-battery")).toBeNull();
+    });
+
+    it("marks the average and the top speed on the scale", () => {
+      renderCockpit(noBike);
+      expect(screen.getByTestId("cockpit-average")).toBeTruthy();
+      // 31.8 km/h on the 0–45 dial sweeping -135°…135°.
+      expect(screen.getByTestId("cockpit-max").getAttribute("data-deg")).toBe("56");
+      const dial = screen.getByTestId("cockpit-speedometer");
+      expect(dial.getAttribute("aria-label")).toBe(
+        "Vitesse 24,6 km/h, moyenne 22,2 km/h, maximum 31,8 km/h",
+      );
+      // The GPS is the only source here: no amber warning on the unit.
+      expect(screen.getByTestId("cockpit-speed-unit").getAttribute("class")).toContain(
+        "fill-text-muted",
+      );
+    });
+
+    it("lists duration, average, top speed and CO₂, then the interrupt button", () => {
+      renderCockpit(noBike);
+      const ids = [...screen.getByTestId("cockpit-figures").children].map((c) =>
+        c.getAttribute("data-testid"),
+      );
+      expect(ids).toEqual([
+        "cockpit-figure-time",
+        "cockpit-figure-average",
+        "cockpit-figure-max",
+        "cockpit-figure-co2",
+      ]);
+      expect(screen.getByTestId("cockpit-figure-max").textContent).toContain("31,8");
+      const onInterrupt = vi.fn();
+      renderCockpit({ ...noBike, onInterrupt });
+      fireEvent.click(screen.getAllByRole("button", { name: "Interrompre le trajet" })[1]!);
+      expect(onInterrupt).toHaveBeenCalledOnce();
+    });
+
+    it("shows a dash for the top speed before any reading", () => {
+      renderCockpit({ ...noBike, maxSpeedKmh: null });
+      expect(screen.getByTestId("cockpit-figure-max").textContent).toContain("—");
+      expect(screen.queryByTestId("cockpit-max")).toBeNull();
+    });
   });
 });

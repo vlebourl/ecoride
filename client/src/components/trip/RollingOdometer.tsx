@@ -1,12 +1,12 @@
 import { useEffect, useId, useState } from "react";
 import { useT } from "@/i18n/provider";
-import { fmt } from "@/lib/format-number";
 import { ODOMETER_DRUMS, odometerDigits } from "@/lib/cockpit-gauge";
 
 /**
- * The bike's total distance as a mechanical odometer, drawn inside the
- * speedometer SVG: five drums for the kilometres and an orange one for the
- * 100 m, which is exactly the step the Super73 counts in. A drum that passes
+ * A distance as a mechanical odometer, drawn inside the speedometer SVG: drums
+ * for the kilometres and an orange one for the 100 m. With the Super73 it is
+ * the bike's total (six drums, the 100 m being exactly the step the bike
+ * counts in); without it, the ride's distance (four drums). A drum that passes
  * 9 rolls on to 0 rather than back down through 8…1.
  */
 const DRUM_W = 24;
@@ -16,8 +16,8 @@ const DRUM_GAP = 2;
 const POINT_GAP = 4;
 const PAD = 4;
 const UNIT_W = 28;
-const ODOMETER_WIDTH =
-  PAD * 2 + ODOMETER_DRUMS * DRUM_W + (ODOMETER_DRUMS - 1) * DRUM_GAP + POINT_GAP + UNIT_W;
+const odometerWidth = (drums: number) =>
+  PAD * 2 + drums * DRUM_W + (drums - 1) * DRUM_GAP + POINT_GAP + UNIT_W;
 const ODOMETER_HEIGHT = DRUM_H + PAD * 2;
 /** How long a drum takes to turn; also when a 9→0 roll snaps back to the first 0. */
 const ROLL_MS = 450;
@@ -96,23 +96,36 @@ function Drum({
   );
 }
 
-/** `cx` centres the counter; `y` is its top edge. */
-export function RollingOdometer({ km, cx, y }: { km: number; cx: number; y: number }) {
+interface RollingOdometerProps {
+  km: number;
+  /** Centre of the counter. */
+  cx: number;
+  /** Top edge of the counter. */
+  y: number;
+  drums?: number;
+  label: string;
+  testId: string;
+}
+
+export function RollingOdometer({
+  km,
+  cx,
+  y,
+  drums = ODOMETER_DRUMS,
+  label,
+  testId,
+}: RollingOdometerProps) {
   const t = useT();
-  const x = cx - ODOMETER_WIDTH / 2;
+  const width = odometerWidth(drums);
+  const x = cx - width / 2;
   const shadeId = useSvgId();
-  const digits = odometerDigits(km);
+  const digits = odometerDigits(km, drums);
   const drumX = (i: number) =>
-    x + PAD + i * (DRUM_W + DRUM_GAP) + (i === ODOMETER_DRUMS - 1 ? POINT_GAP : 0);
-  const unitX = drumX(ODOMETER_DRUMS - 1) + DRUM_W + UNIT_W / 2;
+    x + PAD + i * (DRUM_W + DRUM_GAP) + (i === drums - 1 ? POINT_GAP : 0);
+  const unitX = drumX(drums - 1) + DRUM_W + UNIT_W / 2;
 
   return (
-    <g
-      role="img"
-      aria-label={t("trip.cockpit.odometerAria", { km: fmt(km, 1) })}
-      data-testid="cockpit-odometer"
-      data-digits={digits.join("")}
-    >
+    <g role="img" aria-label={label} data-testid={testId} data-digits={digits.join("")}>
       <defs>
         {/* The drums curve away top and bottom. */}
         <linearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1">
@@ -125,7 +138,7 @@ export function RollingOdometer({ km, cx, y }: { km: number; cx: number; y: numb
       <rect
         x={x}
         y={y}
-        width={ODOMETER_WIDTH}
+        width={width}
         height={ODOMETER_HEIGHT}
         rx={7}
         className="fill-surface-high stroke-surface-highest"
@@ -137,7 +150,7 @@ export function RollingOdometer({ km, cx, y }: { km: number; cx: number; y: numb
           digit={digit}
           x={drumX(i)}
           y={y + PAD}
-          tenths={i === ODOMETER_DRUMS - 1}
+          tenths={i === drums - 1}
           shadeId={shadeId}
         />
       ))}

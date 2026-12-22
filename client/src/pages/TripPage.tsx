@@ -4,7 +4,12 @@ import { AlertTriangle, BluetoothOff, LocateFixed } from "lucide-react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { useCreateTrip, useProfile, useTripPresets } from "@/hooks/queries";
 import { CO2_KG_PER_LITER } from "@ecoride/shared/types";
-import { clearTrackingBackup, limitGpsPoints, useAppGpsTracking } from "@/hooks/useGpsTracking";
+import {
+  clearTrackingBackup,
+  getTrackingSession,
+  limitGpsPoints,
+  useAppGpsTracking,
+} from "@/hooks/useGpsTracking";
 import type { TrackingSession } from "@/hooks/useGpsTracking";
 import { queueTrip } from "@/lib/offline-queue";
 import { ApiError } from "@/lib/api";
@@ -17,6 +22,7 @@ import { TripRecoveryBanner } from "@/components/trip/TripRecoveryBanner";
 import { TrackingDashboard } from "@/components/trip/TrackingDashboard";
 import { LandscapeCockpit } from "@/components/trip/LandscapeCockpit";
 import { assistLimitKmh } from "@/lib/cockpit-gauge";
+import { recordRideSpeed } from "@/lib/ride-max-speed";
 import { useLandscapePhone } from "@/hooks/useLandscapePhone";
 import { StoppedSummary } from "@/components/trip/StoppedSummary";
 import { ManualEntryForm } from "@/components/trip/ManualEntryForm";
@@ -126,6 +132,7 @@ export function TripPage() {
   const effectiveSpeedKmh = ble.bikeSpeedKmh ?? gps.state.speedKmh;
   const s73Connected = ble.status === "connected";
   const landscapePhone = useLandscapePhone();
+  const maxSpeedKmh = recordRideSpeed(getTrackingSession(), effectiveSpeedKmh, gps.state);
   const assistLevel = s73Connected ? (ble.bikeState?.assist ?? null) : null;
   const classeLevel = s73Connected && ble.bikeState ? modeIndex(ble.bikeState.mode) + 1 : null;
 
@@ -559,7 +566,7 @@ export function TripPage() {
           Sideways phone (`land:`): the map fills the left column at full height
           and both panels stack in a right column, dashboard on top and actions
           at the bottom, so a handlebar-mounted phone keeps a usable map. */}
-      <div className="flex min-h-0 flex-1 flex-col land:grid land:grid-cols-[minmax(0,1fr)_auto_minmax(19rem,46%)] land:grid-rows-[minmax(0,1fr)_auto]">
+      <div className={layout.gridClass}>
         <div className={layout.topPanelClass} data-testid="trip-panel-top">
           {/* Sideways phone before a ride: the bike's state fills the empty
               space above the actions (critique F19). */}
@@ -625,7 +632,7 @@ export function TripPage() {
         {uiState === "tracking" && (
           <div
             ref={setTrackingMapBox}
-            className={`relative min-h-0 flex-1 overflow-hidden land:col-start-1 land:row-span-2 land:row-start-1${layout.cockpitHideClass}`}
+            className={layout.trackingMapClass}
             data-testid="tracking-map"
             data-heading={gps.state.heading ?? 0}
             data-map-orientation={orientation}
@@ -682,7 +689,7 @@ export function TripPage() {
 
         {layout.cockpit && (
           <LandscapeCockpit
-            className="col-span-3 col-start-1 row-span-2 row-start-1 flex"
+            className={layout.cockpitClass}
             isPaused={gps.state.isPaused}
             speedKmh={effectiveSpeedKmh}
             speedSource={speedSource}
@@ -698,6 +705,8 @@ export function TripPage() {
             bike={rideBike.reading}
             odometerKm={ble.odometerKm}
             gpsAccuracy={gps.state.lastAccuracy}
+            bikeConnected={s73Connected}
+            maxSpeedKmh={maxSpeedKmh}
             onInterrupt={handleInterrupt}
           />
         )}
